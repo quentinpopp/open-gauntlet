@@ -126,7 +126,7 @@ The highest-value contributions are new problems and language support.
 
 **New problems:** If you've done one of these assessments and remember the shape of it, open a PR. See the Adding Problems section above for the format. Problems based on real assessments (even rough reconstructions from memory) are more valuable than original ones.
 
-**Language support:** Right now everything runs Python 3. Support for JavaScript, Go, Java, or other languages would make this useful to a lot more people.
+**Language support:** Right now everything runs Python 3 and Kotlin. Support for JavaScript, Go, Java, or other languages would make this useful to a lot more people.
 
 For everything else, open an issue first.
 
