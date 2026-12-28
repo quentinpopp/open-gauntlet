@@ -1,0 +1,34 @@
+{
+  "visible": [
+    {
+      "name": "Snapshot and restore basic",
+      "code": {
+        "python": "lb = LoadBalancer()\nlb.add_server(\"s1\", 5)\nlb.route_at(0, \"r1\")\nsnap = lb.snapshot(5)\nlb.route_at(6, \"r2\")\ns = lb.stats_at(6, \"s1\")\nself.assertEqual(s[\"current_load\"], 2)\nlb.restore(snap)\ns = lb.stats_at(5, \"s1\")\nself.assertEqual(s[\"current_load\"], 1)",
+        "kotlin": "val lb = LoadBalancer()\nlb.addServer(\"s1\", 5)\nlb.routeAt(0, \"r1\")\nval snap = lb.snapshot(5)\nlb.routeAt(6, \"r2\")\nassertEquals(2, lb.statsAt(6, \"s1\")[\"current_load\"])\nlb.restore(snap)\nassertEquals(1, lb.statsAt(5, \"s1\")[\"current_load\"])"
+      }
+    },
+    {
+      "name": "Restore unknown raises",
+      "code": {
+        "python": "lb = LoadBalancer()\nwith self.assertRaises(RuntimeError):\n    lb.restore(\"bogus\")",
+        "kotlin": "val lb = LoadBalancer()\nassertRaises { lb.restore(\"bogus\") }"
+      }
+    },
+    {
+      "name": "Ttl recalculated after restore",
+      "code": {
+        "python": "lb = LoadBalancer()\nlb.add_server(\"s1\", 5)\nlb.route_at(0, \"r1\", ttl=10)  # expires at t=10\nsnap = lb.snapshot(3)          # at snapshot time, 7 seconds left\nlb.route_at(4, \"r2\", ttl=10)\nlb.route_at(5, \"r3\")\nlb.restore(snap)\n# After restore, logical time = 3, r1 still has 7 left \u2192 expires at t=10\ns = lb.stats_at(9, \"s1\")\nself.assertEqual(s[\"current_load\"], 1)\ns = lb.stats_at(11, \"s1\")\nself.assertEqual(s[\"current_load\"], 0)",
+        "kotlin": "val lb = LoadBalancer()\nlb.addServer(\"s1\", 5)\nlb.routeAt(0, \"r1\", 10)\nval snap = lb.snapshot(3)\nlb.routeAt(4, \"r2\", 10)\nlb.routeAt(5, \"r3\")\nlb.restore(snap)\nassertEquals(1, lb.statsAt(9, \"s1\")[\"current_load\"])\nassertEquals(0, lb.statsAt(11, \"s1\")[\"current_load\"])"
+      }
+    }
+  ],
+  "hidden": [
+    {
+      "name": "Snapshot preserves total handled",
+      "code": {
+        "python": "lb = LoadBalancer()\nlb.add_server(\"s1\", 5)\nfor i in range(3):\n    lb.route_at(i, f\"r{i}\")\n    lb.complete_at(i, f\"r{i}\")\nsnap = lb.snapshot(5)\nfor i in range(5):\n    lb.route_at(10 + i, f\"x{i}\")\nlb.restore(snap)\ns = lb.stats_at(5, \"s1\")\nself.assertEqual(s[\"total_handled\"], 3)",
+        "kotlin": "val lb = LoadBalancer()\nlb.addServer(\"s1\", 5)\nfor (i in 0 until 3) {\n    lb.routeAt(i, \"r$i\")\n    lb.completeAt(i, \"r$i\")\n}\nval snap = lb.snapshot(5)\nfor (i in 0 until 5) lb.routeAt(10 + i, \"x$i\")\nlb.restore(snap)\nassertEquals(3, lb.statsAt(5, \"s1\")[\"total_handled\"])"
+      }
+    }
+  ]
+}

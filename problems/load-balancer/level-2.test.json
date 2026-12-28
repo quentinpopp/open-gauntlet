@@ -1,0 +1,69 @@
+{
+  "visible": [
+    {
+      "name": "Stats initial",
+      "code": {
+        "python": "lb = LoadBalancer()\nlb.add_server(\"s1\", 10)\nself.assertEqual(\n    lb.stats(\"s1\"),\n    {\"capacity\": 10, \"current_load\": 0, \"total_handled\": 0},\n)",
+        "kotlin": "val lb = LoadBalancer()\nlb.addServer(\"s1\", 10)\nassertEquals(mapOf(\"capacity\" to 10, \"current_load\" to 0, \"total_handled\" to 0), lb.stats(\"s1\"))"
+      }
+    },
+    {
+      "name": "Stats after routing",
+      "code": {
+        "python": "lb = LoadBalancer()\nlb.add_server(\"s1\", 10)\nlb.route(\"r1\")\nlb.route(\"r2\")\ns = lb.stats(\"s1\")\nself.assertEqual(s[\"current_load\"], 2)\nself.assertEqual(s[\"total_handled\"], 2)",
+        "kotlin": "val lb = LoadBalancer()\nlb.addServer(\"s1\", 10)\nlb.route(\"r1\")\nlb.route(\"r2\")\nval s = lb.stats(\"s1\")\nassertEquals(2, s[\"current_load\"])\nassertEquals(2, s[\"total_handled\"])"
+      }
+    },
+    {
+      "name": "Stats after completion",
+      "code": {
+        "python": "lb = LoadBalancer()\nlb.add_server(\"s1\", 10)\nlb.route(\"r1\")\nlb.complete(\"r1\")\ns = lb.stats(\"s1\")\nself.assertEqual(s[\"current_load\"], 0)\nself.assertEqual(s[\"total_handled\"], 1)",
+        "kotlin": "val lb = LoadBalancer()\nlb.addServer(\"s1\", 10)\nlb.route(\"r1\")\nlb.complete(\"r1\")\nval s = lb.stats(\"s1\")\nassertEquals(0, s[\"current_load\"])\nassertEquals(1, s[\"total_handled\"])"
+      }
+    }
+  ],
+  "hidden": [
+    {
+      "name": "Stats unknown server raises",
+      "code": {
+        "python": "lb = LoadBalancer()\nwith self.assertRaises(RuntimeError):\n    lb.stats(\"nope\")",
+        "kotlin": "val lb = LoadBalancer()\nassertRaises { lb.stats(\"nope\") }"
+      }
+    },
+    {
+      "name": "Top servers basic",
+      "code": {
+        "python": "lb = LoadBalancer()\nlb.add_server(\"a\", 100)\nlb.add_server(\"b\", 100)\nlb.add_server(\"c\", 100)\n# Route 6 round-robin (per L1 policy): r1->a, r2->b, r3->c, r4->a, ...\n# totals: a=2, b=2, c=2 \u2014 all tied.  top_servers(2) returns alphabetical.\nfor i in range(6):\n    lb.route(f\"r{i}\")\nself.assertEqual(lb.top_servers(2), [\"a\", \"b\"])",
+        "kotlin": "val lb = LoadBalancer()\nlb.addServer(\"a\", 100)\nlb.addServer(\"b\", 100)\nlb.addServer(\"c\", 100)\nfor (i in 0 until 6) lb.route(\"r$i\")\nassertEquals(listOf(\"a\", \"b\"), lb.topServers(2))"
+      }
+    },
+    {
+      "name": "Top servers more than exist",
+      "code": {
+        "python": "lb = LoadBalancer()\nlb.add_server(\"s1\", 10)\nself.assertEqual(lb.top_servers(5), [\"s1\"])",
+        "kotlin": "val lb = LoadBalancer()\nlb.addServer(\"s1\", 10)\nassertEquals(listOf(\"s1\"), lb.topServers(5))"
+      }
+    },
+    {
+      "name": "Top servers zero",
+      "code": {
+        "python": "lb = LoadBalancer()\nlb.add_server(\"s1\", 10)\nself.assertEqual(lb.top_servers(0), [])",
+        "kotlin": "val lb = LoadBalancer()\nlb.addServer(\"s1\", 10)\nassertEquals(emptyList<String>(), lb.topServers(0))"
+      }
+    },
+    {
+      "name": "Top servers alphabetical tiebreak",
+      "code": {
+        "python": "lb = LoadBalancer()\nlb.add_server(\"banana\", 10)\nlb.add_server(\"apple\", 10)\nlb.add_server(\"cherry\", 10)\nself.assertEqual(lb.top_servers(3), [\"apple\", \"banana\", \"cherry\"])",
+        "kotlin": "val lb = LoadBalancer()\nlb.addServer(\"banana\", 10)\nlb.addServer(\"apple\", 10)\nlb.addServer(\"cherry\", 10)\nassertEquals(listOf(\"apple\", \"banana\", \"cherry\"), lb.topServers(3))"
+      }
+    },
+    {
+      "name": "Top servers by total uneven",
+      "code": {
+        "python": "lb = LoadBalancer()\nlb.add_server(\"a\", 100)\nlb.add_server(\"b\", 100)\n# Drive uneven totals: route 5 to 'a' while 'b' is removed\nlb.remove_server(\"b\")\nfor i in range(5):\n    lb.route(f\"r{i}\")\n    lb.complete(f\"r{i}\")\nlb.add_server(\"b\", 100)\n# a: total=5, load=0. b: total=0, load=0.\nself.assertEqual(lb.top_servers(2), [\"a\", \"b\"])",
+        "kotlin": "val lb = LoadBalancer()\nlb.addServer(\"a\", 100)\nlb.addServer(\"b\", 100)\nlb.removeServer(\"b\")\nfor (i in 0 until 5) {\n    lb.route(\"r$i\")\n    lb.complete(\"r$i\")\n}\nlb.addServer(\"b\", 100)\nassertEquals(listOf(\"a\", \"b\"), lb.topServers(2))"
+      }
+    }
+  ]
+}

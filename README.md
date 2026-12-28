@@ -51,7 +51,7 @@ Open Gauntlet models the async OA version — timed, test-gated, hidden tests on
 
 ## Problems
 
-6 problems grounded in confirmed real assessments:
+8 problems. **Task Scheduler** and **Load Balancer** are adapted from [MockSignal](https://github.com/zcancio/mocksignal) (MIT, see the `NOTICE` file in their folders); the others are grounded in confirmed real assessments:
 
 | Problem | Based On | What L3 Introduces |
 |---------|----------|-------------------|
@@ -61,6 +61,8 @@ Open Gauntlet models the async OA version — timed, test-gated, hidden tests on
 | **Payroll Tracker** | Ramp | Promotions with salary rate changes mid-pay-period |
 | **Event Store** | — | Event versioning and schema evolution |
 | **Job Queue** | — | Exponential backoff, dead letter queues, visibility timeouts |
+| **Task Scheduler** | — | Rescheduling and priorities with lazy deletion |
+| **Load Balancer** | — | Request TTLs that free capacity on their own (6 levels, up to scale and thread safety) |
 
 Problems with company names are based on candidate reports and public interview descriptions. Problems without are modeled on the same format and difficulty curve.
 

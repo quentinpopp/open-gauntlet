@@ -24,6 +24,9 @@ function validateTestCase(tc: unknown, problemId: string, level: number, index: 
   if (!t.name || typeof t.name !== 'string') {
     throw new Error(`Problem ${problemId} L${level} test ${index}: missing or invalid 'name'`);
   }
+  if (t.code && typeof t.code === 'object') {
+    return { ...(t as unknown as TestCase), operations: [], expected: [] };
+  }
   if (!Array.isArray(t.operations) || t.operations.length === 0) {
     throw new Error(`Problem ${problemId} L${level} test "${t.name}": missing or empty 'operations'`);
   }
@@ -81,7 +84,8 @@ function loadProblem(dir: string): Problem {
   );
 
   const levels: ProblemLevel[] = [];
-  for (let level = 1; level <= 4; level++) {
+  // Stops at the first missing level
+  for (let level = 1; level <= 10; level++) {
     const mdPath = path.join(dir, `level-${level}.md`);
     const testPath = path.join(dir, `level-${level}.test.json`);
 
@@ -110,7 +114,7 @@ function loadProblem(dir: string): Problem {
     }
 
     levels.push({
-      level: level as 1 | 2 | 3 | 4,
+      level,
       title: levelTitle,
       summary,
       description,

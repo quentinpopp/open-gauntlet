@@ -1,0 +1,26 @@
+{
+  "visible": [
+    {
+      "name": "Schedule and process at scale",
+      "code": {
+        "python": "s = Scheduler()\nstart = time.time()\nfor i in range(100000):\n    s.schedule(f\"t{i:06d}\", i)\nelapsed = time.time() - start\nself.assertLess(elapsed, 3.0,\n                f\"100k schedules took {elapsed:.2f}s; need O(log N)\")\n\nstart = time.time()\n# Process in chunks\nfor chunk in range(0, 100000, 1000):\n    s.process_due(chunk + 999)\nelapsed = time.time() - start\nself.assertLess(elapsed, 3.0,\n                f\"100k tasks processed took {elapsed:.2f}s\")\n\nself.assertEqual(s.pending_count(), 0)",
+        "kotlin": "val s = Scheduler()\nvar start = System.nanoTime()\nfor (i in 0 until 100000) s.schedule(\"t%06d\".format(i), i)\nassertFasterThan(start, 3.0)\nstart = System.nanoTime()\nfor (chunk in 0 until 100000 step 1000) s.processDue(chunk + 999)\nassertFasterThan(start, 3.0)\nassertEquals(0, s.pendingCount())"
+      }
+    },
+    {
+      "name": "Cancel at scale",
+      "code": {
+        "python": "s = Scheduler()\nfor i in range(100000):\n    s.schedule(f\"t{i:06d}\", i)\n# Cancel every other task\nstart = time.time()\nfor i in range(0, 100000, 2):\n    s.cancel(f\"t{i:06d}\")\nelapsed = time.time() - start\nself.assertLess(elapsed, 3.0,\n                f\"50k cancels took {elapsed:.2f}s; need amortized O(log N)\")\nself.assertEqual(s.pending_count(), 50000)",
+        "kotlin": "val s = Scheduler()\nfor (i in 0 until 100000) s.schedule(\"t%06d\".format(i), i)\nval start = System.nanoTime()\nfor (i in 0 until 100000 step 2) s.cancel(\"t%06d\".format(i))\nassertFasterThan(start, 3.0)\nassertEquals(50000, s.pendingCount())"
+      }
+    },
+    {
+      "name": "Mixed at scale",
+      "code": {
+        "python": "s = Scheduler()\nfor i in range(50000):\n    s.schedule(f\"t{i:06d}\", i)\n# Mix of operations\nstart = time.time()\nfor i in range(0, 50000, 4):\n    s.reschedule(f\"t{i:06d}\", 100000 + i)\nfor i in range(1, 50000, 4):\n    s.cancel(f\"t{i:06d}\")\ns.process_due(40000)\nelapsed = time.time() - start\nself.assertLess(elapsed, 3.0,\n                f\"mixed ops took {elapsed:.2f}s\")",
+        "kotlin": "val s = Scheduler()\nfor (i in 0 until 50000) s.schedule(\"t%06d\".format(i), i)\nval start = System.nanoTime()\nfor (i in 0 until 50000 step 4) s.reschedule(\"t%06d\".format(i), 100000 + i)\nfor (i in 1 until 50000 step 4) s.cancel(\"t%06d\".format(i))\ns.processDue(40000)\nassertFasterThan(start, 3.0)"
+      }
+    }
+  ],
+  "hidden": []
+}

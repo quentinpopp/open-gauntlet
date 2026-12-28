@@ -34,13 +34,29 @@ function caretOffset(inserted: string, item: Completion): number {
   return inserted.endsWith('()') && takesArguments ? inserted.length - 1 : inserted.length;
 }
 
-async function applyCompletion(monaco: Monaco, model: Model, item: Completion) {
+/** A suggestion together with the document it was computed for. */
+type Suggested = Completion & { code: string };
+
+async function applyCompletion(monaco: Monaco, model: Model, item: Suggested) {
   const code = text(monaco, model);
   const editor = monaco.editor.getEditors().find((e: { getModel(): unknown }) => e.getModel() === model);
   const cursor = editor?.getPosition();
   if (!editor || !cursor) return;
 
-  const { edits } = await post<{ edits: TextEdit[] }>('/api/complete/apply', { code, id: item.id });
+  // The user may have typed on since the list was computed. The server only knows
+  // its latest list, so look the suggestion up again in that case
+  let id: number | undefined = item.id;
+  if (code !== item.code) {
+    const { items } = await post<{ items: Completion[] }>('/api/complete', {
+      code,
+      line: cursor.lineNumber - 1,
+      character: cursor.column - 1,
+    });
+    id = items.find((i) => i.label === item.label && i.detail === item.detail)?.id;
+    if (id === undefined) return;
+  }
+
+  const { edits } = await post<{ edits: TextEdit[] }>('/api/complete/apply', { code, id });
   if (!edits.length || text(monaco, model) !== code) return; // typed on in the meantime
 
   const offsetOf = (line: number, character: number) =>
@@ -85,7 +101,7 @@ export function registerKotlinCompletion(monaco: Monaco) {
   // Start the language server early; its first start takes a while
   void post('/api/complete', {}).catch(() => {});
 
-  monaco.editor.registerCommand(APPLY_COMMAND, (_: unknown, model: Model, item: Completion) => {
+  monaco.editor.registerCommand(APPLY_COMMAND, (_: unknown, model: Model, item: Suggested) => {
     void applyCompletion(monaco, model, item);
   });
 
@@ -100,8 +116,9 @@ export function registerKotlinCompletion(monaco: Monaco) {
   monaco.languages.registerCompletionItemProvider('kotlin', {
     triggerCharacters: ['.'],
     async provideCompletionItems(model: Model, position: Position) {
+      const code = text(monaco, model);
       const { items } = await post<{ items: Completion[] }>('/api/complete', {
-        code: text(monaco, model),
+        code,
         line: position.lineNumber - 1,
         character: position.column - 1,
       });
@@ -114,10 +131,15 @@ export function registerKotlinCompletion(monaco: Monaco) {
           label: { label: item.label, detail: item.detail, description: item.description },
           kind: kindMap[item.kind ?? 0] ?? kinds.Text,
           sortText: item.sortText,
-          // Leaves the text as it is; the command then applies the real edits
-          insertText: word.word,
+          // Leaves the text as it is; the command then applies the real edits.
+          // Read when accepting, so that characters typed meanwhile survive
+          get insertText(): string {
+            const editor = monaco.editor.getEditors().find((e: { getModel(): unknown }) => e.getModel() === model);
+            const cursor = editor?.getPosition();
+            return cursor ? model.getWordUntilPosition(cursor).word : word.word;
+          },
           range,
-          command: { id: APPLY_COMMAND, title: 'Complete', arguments: [model, item] },
+          command: { id: APPLY_COMMAND, title: 'Complete', arguments: [model, { ...item, code }] },
         })),
       };
     },

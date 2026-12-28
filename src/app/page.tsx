@@ -336,8 +336,8 @@ export default function Home() {
                                 {/* Level reached */}
                                 <span className="text-[#aaa] shrink-0">
                                   {levelsCompleted > 0
-                                    ? <span>L{levelsCompleted}<span className="text-[#555]">/4</span></span>
-                                    : <span className="text-[#555]">L0/4</span>
+                                    ? <span>L{levelsCompleted}<span className="text-[#555]">/{problem.levels.length}</span></span>
+                                    : <span className="text-[#555]">L0/{problem.levels.length}</span>
                                   }
                                 </span>
                                 {/* Time used */}

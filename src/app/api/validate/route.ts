@@ -4,7 +4,7 @@ import { execute, getExtension } from '@/lib/executor';
 import { getRun, updateRun, saveCode, writeHarness, getRunDir, saveSubmission, countLevelSubmissions } from '@/lib/runs';
 import type { SubmissionRecord } from '@/lib/runs';
 import { getProblemById } from '@/lib/problems';
-import { generateHarness, parseHarnessOutput } from '@/lib/harness';
+import { explainFailure, generateHarness, parseHarnessOutput } from '@/lib/harness';
 
 export async function POST(request: NextRequest) {
   let body: { runId: string; code: string; level: number };
@@ -66,7 +66,7 @@ export async function POST(request: NextRequest) {
         passed: false,
         results: [],
         stdout: userStdout,
-        stderr: result.stderr || 'Harness did not produce results. Check for syntax or runtime errors.',
+        stderr: explainFailure(run.language, allTests, result),
       };
       return NextResponse.json(response);
     }

@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { getSolutionCode } from '@/lib/problems';
+import { getProblemById, getSolutionCode } from '@/lib/problems';
 
 export async function GET(
   request: NextRequest,
@@ -10,7 +10,11 @@ export async function GET(
 
   const language = request.nextUrl.searchParams.get('language') || 'python';
 
-  if (isNaN(level) || level < 1 || level > 4) {
+  const problem = getProblemById(id);
+  if (!problem) {
+    return NextResponse.json({ error: 'Problem not found' }, { status: 404 });
+  }
+  if (isNaN(level) || level < 1 || level > problem.levels.length) {
     return NextResponse.json({ error: 'Invalid level' }, { status: 400 });
   }
 

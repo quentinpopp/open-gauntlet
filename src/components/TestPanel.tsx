@@ -327,7 +327,7 @@ function PreRunTests({
               <div className="px-2.5 pb-2.5">
                 <p className="text-[10px] font-mono text-[#666] uppercase mb-1">Input</p>
                 <pre className="font-mono text-xs text-foreground-secondary bg-surface-1 border border-border-subtle p-2 overflow-x-auto">
-                  {reconstructOperations(tc.operations, className, language)}
+                  {tc.code?.[language] ?? reconstructOperations(tc.operations, className, language)}
                 </pre>
               </div>
             )}
@@ -416,7 +416,7 @@ function TestResults({
                   <div>
                     <p className="text-[10px] font-mono text-[#666] uppercase mb-1">Input</p>
                     <pre className="font-mono text-xs text-foreground-secondary bg-surface-1 border border-border-subtle p-2 overflow-x-auto">
-                      {reconstructOperations(matchedTest.operations, className, language)}
+                      {matchedTest.code?.[language] ?? reconstructOperations(matchedTest.operations, className, language)}
                     </pre>
                   </div>
                 )}

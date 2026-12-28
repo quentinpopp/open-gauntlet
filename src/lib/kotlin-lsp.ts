@@ -124,7 +124,13 @@ class KotlinLanguageServer {
     };
     child.on('exit', stop);
     child.on('error', stop);
-    this.ready = this.initialize();
+    this.ready = this.initialize().catch((err) => {
+      // Give up on this process so that the next request starts a new one
+      this.dead = true;
+      child.kill();
+      throw err;
+    });
+    this.ready.catch(() => {}); // nobody may be waiting yet
   }
 
   private async initialize(): Promise<void> {

@@ -363,6 +363,7 @@ export function useSession() {
 
   const runCode = useCallback(async () => {
     if (!state.session || !state.runId || state.expired || state.finished) return;
+    if (state.isRunning || state.isSubmitting) return;
     dispatch({ type: 'RUN_START' });
     try {
       const res = await fetch('/api/run', {
@@ -375,10 +376,11 @@ export function useSession() {
     } catch (err) {
       dispatch({ type: 'RUN_RESULT', result: { stdout: '', stderr: String(err), exitCode: 1, executionTime: 0 } });
     }
-  }, [state.session, state.runId, state.expired, state.finished]);
+  }, [state.session, state.runId, state.expired, state.finished, state.isRunning, state.isSubmitting]);
 
   const submitLevel = useCallback(async () => {
     if (!state.session || !state.runId || !state.problem || state.expired || state.finished) return;
+    if (state.isRunning || state.isSubmitting) return;
     dispatch({ type: 'SUBMIT_START' });
     try {
       const res = await fetch('/api/validate', {
@@ -399,7 +401,7 @@ export function useSession() {
         level: state.session.currentLevel,
       });
     }
-  }, [state.session, state.runId, state.problem, state.expired, state.finished]);
+  }, [state.session, state.runId, state.problem, state.expired, state.finished, state.isRunning, state.isSubmitting]);
 
   return { state, dispatch, runCode, submitLevel };
 }

@@ -21,6 +21,7 @@ export function generatePythonHarness(
       name: tc.name,
       operations: tc.operations,
       expected: tc.expected,
+      code: tc.code?.python,
       hidden: includeHidden ? false : false,
       index: i,
     }))
@@ -34,6 +35,11 @@ import sys
 import io
 import base64
 import traceback
+import itertools
+import textwrap
+import threading
+import time
+import unittest
 sys.path.insert(0, '.')
 
 from solution import ${className}
@@ -57,9 +63,34 @@ def normalize(val):
         return {str(k): normalize(v) for k, v in val.items()}
     return str(val)
 
+def run_code_test(tc):
+    """Run a test written as the body of a unittest method."""
+    old_stdout = sys.stdout
+    sys.stdout = captured = io.StringIO()
+    failure = None
+    try:
+        scope = {"${className}": ${className}, "itertools": itertools, "threading": threading, "time": time}
+        exec("def test(self):\\n" + textwrap.indent(tc["code"], "    "), scope)
+        scope["test"](unittest.TestCase())
+    except Exception as e:
+        lines = [f.lineno for f in traceback.extract_tb(e.__traceback__) if f.filename.endswith("solution.py")]
+        failure = f"{type(e).__name__}: {e}" + (f" (line {lines[-1]})" if lines else "")
+    finally:
+        sys.stdout = old_stdout
+    result = {"name": tc["name"], "passed": failure is None, "expected": "passes",
+              "actual": "passes" if failure is None else failure, "index": tc["index"], "stdout": captured.getvalue()}
+    if failure is not None:
+        result["mismatch_expected"] = json.dumps("passes")
+        result["mismatch_actual"] = json.dumps(failure)
+    return result
+
 results = []
 
 for tc in test_cases:
+    if tc.get("code") is not None:
+        results.append(run_code_test(tc))
+        continue
+
     _old_stdout = sys.stdout
     sys.stdout = _captured = io.StringIO()
     actuals = []
@@ -251,6 +282,24 @@ export function generateHarness(language: string, className: string, testCases: 
   if (language === 'python') return generatePythonHarness(className, testCases);
   if (language === 'kotlin') return generateKotlinHarness(className, testCases);
   throw new Error(`Unsupported language: ${language}`);
+}
+
+/** Message for a run that produced no test results. */
+export function explainFailure(
+  language: string,
+  testCases: TestCase[],
+  result: { stderr: string; timedOut: boolean }
+): string {
+  if (result.timedOut) {
+    return 'Time limit exceeded: the tests were stopped before they finished. ' +
+      'Look for code that is too slow for the input size, an endless loop or a deadlock.';
+  }
+  // Tests written as code are compiled together with the solution and call it directly
+  if (language === 'kotlin' && testCases.some((tc) => tc.code) && result.stderr.includes('harness.kt')) {
+    return 'The tests do not compile against your solution. All methods of this level must exist ' +
+      'with the names and types shown in the starter code.\n\n' + result.stderr;
+  }
+  return result.stderr || 'Could not run tests. Check for syntax or runtime errors.';
 }
 
 /**

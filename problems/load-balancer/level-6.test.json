@@ -1,0 +1,19 @@
+{
+  "visible": [
+    {
+      "name": "Concurrent routes respect capacity",
+      "code": {
+        "python": "lb = LoadBalancer()\nlb.add_server(\"s1\", 100)\nresults = []\nresults_lock = threading.Lock()\n\ndef worker(i):\n    r = lb.route(f\"r{i}\")\n    with results_lock:\n        results.append(r)\n\nthreads = [threading.Thread(target=worker, args=(i,)) for i in range(500)]\nfor t in threads:\n    t.start()\nfor t in threads:\n    t.join()\n\nrouted = sum(1 for r in results if r == \"s1\")\nself.assertEqual(routed, 100)",
+        "kotlin": "val lb = LoadBalancer()\nlb.addServer(\"s1\", 100)\nval results = java.util.Collections.synchronizedList(mutableListOf<String?>())\nval threads = (0 until 500).map { i -> Thread { results.add(lb.route(\"r$i\")) } }\nthreads.forEach { it.start() }\nthreads.forEach { it.join() }\nassertEquals(100, results.count { it == \"s1\" })"
+      }
+    },
+    {
+      "name": "Concurrent mixed ops no crash",
+      "code": {
+        "python": "lb = LoadBalancer()\nfor i in range(5):\n    lb.add_server(f\"s{i}\", 1000)\n\ncounter = itertools.count()\ncl = threading.Lock()\ndef next_id():\n    with cl:\n        return next(counter)\n\ndef router():\n    for _ in range(500):\n        lb.route(f\"r{next_id()}\")\n\ndef querier():\n    for _ in range(500):\n        try:\n            lb.stats(\"s0\")\n        except RuntimeError:\n            pass\n\nthreads = [threading.Thread(target=router) for _ in range(3)]\nthreads += [threading.Thread(target=querier) for _ in range(2)]\nfor t in threads:\n    t.start()\nfor t in threads:\n    t.join()",
+        "kotlin": "val lb = LoadBalancer()\nfor (i in 0 until 5) lb.addServer(\"s$i\", 1000)\nval counter = java.util.concurrent.atomic.AtomicInteger()\nval routers = (0 until 3).map { Thread { repeat(500) { lb.route(\"r${counter.getAndIncrement()}\") } } }\nval queriers = (0 until 2).map {\n    Thread {\n        repeat(500) {\n            try {\n                lb.stats(\"s0\")\n            } catch (ignored: RuntimeException) {\n            }\n        }\n    }\n}\nval threads = routers + queriers\nthreads.forEach { it.start() }\nthreads.forEach { it.join() }"
+      }
+    }
+  ],
+  "hidden": []
+}

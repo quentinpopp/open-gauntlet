@@ -1,0 +1,15 @@
+{
+  "title": "Task Scheduler",
+  "difficulty": "medium",
+  "tags": [
+    "heap",
+    "scheduling",
+    "design"
+  ],
+  "time_limit_minutes": 90,
+  "languages": [
+    "python",
+    "kotlin"
+  ],
+  "class_name": "Scheduler"
+}

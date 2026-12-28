@@ -1,0 +1,48 @@
+{
+  "visible": [
+    {
+      "name": "Cancel basic",
+      "code": {
+        "python": "s = Scheduler()\ns.schedule(\"a\", 10)\ns.cancel(\"a\")\nself.assertEqual(s.process_due(10), [])\nself.assertEqual(s.pending_count(), 0)",
+        "kotlin": "val s = Scheduler()\ns.schedule(\"a\", 10)\ns.cancel(\"a\")\nassertEquals(emptyList<String>(), s.processDue(10))\nassertEquals(0, s.pendingCount())"
+      }
+    },
+    {
+      "name": "Cancel nonexistent raises",
+      "code": {
+        "python": "s = Scheduler()\nwith self.assertRaises(RuntimeError):\n    s.cancel(\"nope\")",
+        "kotlin": "val s = Scheduler()\nassertRaises { s.cancel(\"nope\") }"
+      }
+    },
+    {
+      "name": "Cancel one of many",
+      "code": {
+        "python": "s = Scheduler()\ns.schedule(\"a\", 10)\ns.schedule(\"b\", 20)\ns.schedule(\"c\", 30)\ns.cancel(\"b\")\nself.assertEqual(s.process_due(100), [\"a\", \"c\"])",
+        "kotlin": "val s = Scheduler()\ns.schedule(\"a\", 10)\ns.schedule(\"b\", 20)\ns.schedule(\"c\", 30)\ns.cancel(\"b\")\nassertEquals(listOf(\"a\", \"c\"), s.processDue(100))"
+      }
+    }
+  ],
+  "hidden": [
+    {
+      "name": "Peek next",
+      "code": {
+        "python": "s = Scheduler()\nself.assertIsNone(s.peek_next())\ns.schedule(\"a\", 100)\ns.schedule(\"b\", 50)\nself.assertEqual(s.peek_next(), (\"b\", 50))",
+        "kotlin": "val s = Scheduler()\nassertNull(s.peekNext())\ns.schedule(\"a\", 100)\ns.schedule(\"b\", 50)\nassertEquals(\"b\" to 50, s.peekNext())"
+      }
+    },
+    {
+      "name": "Peek does not remove",
+      "code": {
+        "python": "s = Scheduler()\ns.schedule(\"a\", 10)\ns.peek_next()\ns.peek_next()\nself.assertEqual(s.pending_count(), 1)",
+        "kotlin": "val s = Scheduler()\ns.schedule(\"a\", 10)\ns.peekNext()\ns.peekNext()\nassertEquals(1, s.pendingCount())"
+      }
+    },
+    {
+      "name": "Tasks due by",
+      "code": {
+        "python": "s = Scheduler()\ns.schedule(\"a\", 10)\ns.schedule(\"b\", 20)\ns.schedule(\"c\", 30)\nself.assertEqual(s.tasks_due_by(15), 1)\nself.assertEqual(s.tasks_due_by(25), 2)\nself.assertEqual(s.tasks_due_by(100), 3)\n# tasks_due_by does NOT remove\nself.assertEqual(s.pending_count(), 3)",
+        "kotlin": "val s = Scheduler()\ns.schedule(\"a\", 10)\ns.schedule(\"b\", 20)\ns.schedule(\"c\", 30)\nassertEquals(1, s.tasksDueBy(15))\nassertEquals(2, s.tasksDueBy(25))\nassertEquals(3, s.tasksDueBy(100))\nassertEquals(3, s.pendingCount())"
+      }
+    }
+  ]
+}

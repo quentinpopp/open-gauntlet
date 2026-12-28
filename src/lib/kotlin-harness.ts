@@ -37,7 +37,11 @@ function kotlinLiteral(value: unknown): string {
 export function generateKotlinHarness(className: string, testCases: TestCase[]): string {
   // One function per test keeps each one well below the JVM's method size limit
   const testFunctions = testCases
-    .map((tc, i) => `private fun operations${i}(): List<List<Any?>> = listOf(
+    .map((tc, i) => tc.code
+      ? `private fun test${i}() {
+${tc.code.kotlin ?? 'error("This test has no Kotlin version")'}
+}`
+      : `private fun operations${i}(): List<List<Any?>> = listOf(
 ${tc.operations.map((op) => `    listOf<Any?>(${op.map(kotlinLiteral).join(', ')})`).join(',\n')}
 )`)
     .join('\n\n');
@@ -48,6 +52,50 @@ import java.lang.reflect.InvocationTargetException
 import java.lang.reflect.Method
 
 ${testFunctions}
+
+// Assertions for tests written as code
+private fun assertEquals(expected: Any?, actual: Any?) {
+    if (expected != actual) throw AssertionError("expected $expected, got $actual")
+}
+
+private fun assertNull(actual: Any?) = assertEquals(null, actual)
+
+private fun assertRaises(block: () -> Any?) {
+    try {
+        block()
+    } catch (thrown: RuntimeException) {
+        // error(), require(), check(), a plain or an own exception count. Crashes such as
+        // a NullPointerException or a bad index do not
+        val deliberate = thrown is IllegalStateException || thrown is IllegalArgumentException ||
+            thrown.javaClass == RuntimeException::class.java || thrown.javaClass.classLoader != null
+        if (deliberate) return
+        throw thrown
+    }
+    throw AssertionError("expected a RuntimeException, but nothing was thrown")
+}
+
+private fun secondsSince(start: Long): Double = (System.nanoTime() - start) / 1e9
+
+private fun assertFasterThan(start: Long, limit: Double) {
+    val seconds = secondsSince(start)
+    if (seconds >= limit) throw AssertionError("took %.2fs, limit is %.1fs".format(seconds, limit))
+}
+
+private fun runCode(test: () -> Unit): String {
+    val console = System.out
+    val captured = ByteArrayOutputStream()
+    System.setOut(PrintStream(captured, true, "UTF-8"))
+    var error: String? = null
+    try {
+        test()
+    } catch (thrown: Throwable) {
+        error = describe(thrown)
+    } finally {
+        System.setOut(console)
+    }
+    return "{\\"actuals\\":[],\\"error\\":" + (error?.let(::quote) ?: "null") +
+        ",\\"stdout\\":" + quote(captured.toString("UTF-8")) + "}"
+}
 
 private fun convert(value: Any?, type: Class<*>): Any? {
     if (value !is Number) return value
@@ -188,9 +236,9 @@ private fun runTest(operations: List<List<Any?>>): String {
 }
 
 fun main() {
-    val results = listOf<() -> List<List<Any?>>>(
-${testCases.map((_, i) => `        ::operations${i}`).join(',\n')}
-    ).map { runTest(it()) }
+    val results = listOf<() -> String>(
+${testCases.map((tc, i) => tc.code ? `        { runCode(::test${i}) }` : `        { runTest(operations${i}()) }`).join(',\n')}
+    ).map { it() }
     println("__HARNESS_RESULT__")
     println(results.joinToString(",", "[", "]"))
 }
@@ -218,6 +266,18 @@ export interface KotlinRawResult {
 export function evaluateKotlinResults(raw: KotlinRawResult[], testCases: TestCase[]) {
   return raw.map((r, index) => {
     const tc = testCases[index];
+    if (tc.code) {
+      const passed = r.error === null;
+      return {
+        name: tc.name,
+        passed,
+        expected: 'passes',
+        actual: r.error ?? 'passes',
+        index,
+        stdout: r.stdout,
+        ...(passed ? {} : { mismatch_expected: JSON.stringify('passes'), mismatch_actual: JSON.stringify(r.error) }),
+      };
+    }
     const expected: unknown[] = tc.expected;
     let mismatch = expected.findIndex((e, j) => j >= r.actuals.length || !jsonEquals(e, r.actuals[j]));
     if (r.error !== null) mismatch = r.actuals.length;

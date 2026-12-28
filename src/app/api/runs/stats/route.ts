@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { listRuns } from '@/lib/runs';
+import { getProblemById } from '@/lib/problems';
 
 export interface ProblemStats {
   count: number;
@@ -20,7 +21,7 @@ export async function GET() {
 
       const existing = stats[run.problemId];
       const levelsCompleted = run.completedLevels.length;
-      const totalLevels = 4; // all problems have 4 levels
+      const totalLevels = getProblemById(run.problemId)?.levels.length ?? 4;
       const solved = levelsCompleted === totalLevels;
 
       if (!existing) {

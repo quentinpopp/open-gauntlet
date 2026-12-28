@@ -12,7 +12,7 @@ export interface Problem {
 }
 
 export interface ProblemLevel {
-  level: 1 | 2 | 3 | 4;
+  level: number; // 1-based
   title: string;
   summary: string; // first line after heading
   description: string; // markdown
@@ -28,4 +28,6 @@ export interface TestCase {
   name: string;
   operations: (string | number | boolean | null)[][];
   expected: string[];
+  /** Test written as code per language, for what operation lists can't express (errors, timing, threads). */
+  code?: Record<string, string>;
 }

@@ -1,0 +1,62 @@
+{
+  "visible": [
+    {
+      "name": "Reschedule basic",
+      "code": {
+        "python": "s = Scheduler()\ns.schedule(\"a\", 100)\ns.reschedule(\"a\", 5)\nself.assertEqual(s.process_due(10), [\"a\"])",
+        "kotlin": "val s = Scheduler()\ns.schedule(\"a\", 100)\ns.reschedule(\"a\", 5)\nassertEquals(listOf(\"a\"), s.processDue(10))"
+      }
+    },
+    {
+      "name": "Reschedule nonexistent raises",
+      "code": {
+        "python": "s = Scheduler()\nwith self.assertRaises(RuntimeError):\n    s.reschedule(\"nope\", 10)",
+        "kotlin": "val s = Scheduler()\nassertRaises { s.reschedule(\"nope\", 10) }"
+      }
+    },
+    {
+      "name": "Reschedule changes order",
+      "code": {
+        "python": "s = Scheduler()\ns.schedule(\"a\", 10)\ns.schedule(\"b\", 20)\ns.reschedule(\"a\", 30)  # a now last\nself.assertEqual(s.process_due(100), [\"b\", \"a\"])",
+        "kotlin": "val s = Scheduler()\ns.schedule(\"a\", 10)\ns.schedule(\"b\", 20)\ns.reschedule(\"a\", 30)\nassertEquals(listOf(\"b\", \"a\"), s.processDue(100))"
+      }
+    }
+  ],
+  "hidden": [
+    {
+      "name": "Priority tiebreaks deadline",
+      "code": {
+        "python": "s = Scheduler()\ns.schedule_with_priority(\"low\", 10, priority=1)\ns.schedule_with_priority(\"high\", 10, priority=10)\ns.schedule_with_priority(\"mid\", 10, priority=5)\n# Same deadline; priority desc decides order\nself.assertEqual(s.process_due(10), [\"high\", \"mid\", \"low\"])",
+        "kotlin": "val s = Scheduler()\ns.scheduleWithPriority(\"low\", 10, 1)\ns.scheduleWithPriority(\"high\", 10, 10)\ns.scheduleWithPriority(\"mid\", 10, 5)\nassertEquals(listOf(\"high\", \"mid\", \"low\"), s.processDue(10))"
+      }
+    },
+    {
+      "name": "Priority zero default",
+      "code": {
+        "python": "s = Scheduler()\ns.schedule(\"plain\", 10)            # priority 0\ns.schedule_with_priority(\"urgent\", 10, priority=5)\nself.assertEqual(s.process_due(10), [\"urgent\", \"plain\"])",
+        "kotlin": "val s = Scheduler()\ns.schedule(\"plain\", 10)\ns.scheduleWithPriority(\"urgent\", 10, 5)\nassertEquals(listOf(\"urgent\", \"plain\"), s.processDue(10))"
+      }
+    },
+    {
+      "name": "Priority negative",
+      "code": {
+        "python": "s = Scheduler()\ns.schedule_with_priority(\"low\", 10, priority=-5)\ns.schedule(\"plain\", 10)            # priority 0\nself.assertEqual(s.process_due(10), [\"plain\", \"low\"])",
+        "kotlin": "val s = Scheduler()\ns.scheduleWithPriority(\"low\", 10, -5)\ns.schedule(\"plain\", 10)\nassertEquals(listOf(\"plain\", \"low\"), s.processDue(10))"
+      }
+    },
+    {
+      "name": "Deadline dominates priority",
+      "code": {
+        "python": "s = Scheduler()\ns.schedule_with_priority(\"late_urgent\", 100, priority=99)\ns.schedule_with_priority(\"early_low\", 10, priority=1)\n# Deadline wins over priority\nself.assertEqual(s.process_due(10), [\"early_low\"])",
+        "kotlin": "val s = Scheduler()\ns.scheduleWithPriority(\"late_urgent\", 100, 99)\ns.scheduleWithPriority(\"early_low\", 10, 1)\nassertEquals(listOf(\"early_low\"), s.processDue(10))"
+      }
+    },
+    {
+      "name": "Priority then id for ties",
+      "code": {
+        "python": "s = Scheduler()\ns.schedule_with_priority(\"zebra\", 10, priority=5)\ns.schedule_with_priority(\"apple\", 10, priority=5)\ns.schedule_with_priority(\"banana\", 10, priority=5)\nself.assertEqual(s.process_due(10), [\"apple\", \"banana\", \"zebra\"])",
+        "kotlin": "val s = Scheduler()\ns.scheduleWithPriority(\"zebra\", 10, 5)\ns.scheduleWithPriority(\"apple\", 10, 5)\ns.scheduleWithPriority(\"banana\", 10, 5)\nassertEquals(listOf(\"apple\", \"banana\", \"zebra\"), s.processDue(10))"
+      }
+    }
+  ]
+}

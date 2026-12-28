@@ -3,7 +3,7 @@ import type { TestResult } from '@/types';
 import { execute, getExtension } from '@/lib/executor';
 import { getRun, saveCode, writeHarness, getRunDir } from '@/lib/runs';
 import { getProblemById } from '@/lib/problems';
-import { generateHarness, parseHarnessOutput } from '@/lib/harness';
+import { explainFailure, generateHarness, parseHarnessOutput } from '@/lib/harness';
 
 /**
  * POST /api/run — Run visible tests only (no hidden tests, no submission record).
@@ -58,7 +58,7 @@ export async function POST(request: NextRequest) {
     if (!harnessResults) {
       return NextResponse.json({
         stdout: userStdout,
-        stderr: result.stderr || 'Could not run tests. Check for syntax or runtime errors.',
+        stderr: explainFailure(run.language, visibleTests, result),
         exitCode: result.exitCode,
         executionTime: result.executionTime,
         timedOut: result.timedOut,

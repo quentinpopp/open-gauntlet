@@ -1,0 +1,62 @@
+{
+  "visible": [
+    {
+      "name": "Route at basic",
+      "code": {
+        "python": "lb = LoadBalancer()\nlb.add_server(\"s1\", 5)\nself.assertEqual(lb.route_at(0, \"r1\"), \"s1\")",
+        "kotlin": "val lb = LoadBalancer()\nlb.addServer(\"s1\", 5)\nassertEquals(\"s1\", lb.routeAt(0, \"r1\"))"
+      }
+    },
+    {
+      "name": "Ttl auto completes",
+      "code": {
+        "python": "lb = LoadBalancer()\nlb.add_server(\"s1\", 1)\nlb.route_at(0, \"r1\", ttl=10)\n# At t=5, still occupied\nself.assertIsNone(lb.route_at(5, \"r2\"))\n# At t=11, r1 has expired\nself.assertEqual(lb.route_at(11, \"r3\"), \"s1\")",
+        "kotlin": "val lb = LoadBalancer()\nlb.addServer(\"s1\", 1)\nlb.routeAt(0, \"r1\", 10)\nassertNull(lb.routeAt(5, \"r2\"))\nassertEquals(\"s1\", lb.routeAt(11, \"r3\"))"
+      }
+    },
+    {
+      "name": "No ttl stays until completed",
+      "code": {
+        "python": "lb = LoadBalancer()\nlb.add_server(\"s1\", 1)\nlb.route_at(0, \"r1\")\nself.assertIsNone(lb.route_at(1000000, \"r2\"))",
+        "kotlin": "val lb = LoadBalancer()\nlb.addServer(\"s1\", 1)\nlb.routeAt(0, \"r1\")\nassertNull(lb.routeAt(1000000, \"r2\"))"
+      }
+    }
+  ],
+  "hidden": [
+    {
+      "name": "Complete at after ttl raises",
+      "code": {
+        "python": "lb = LoadBalancer()\nlb.add_server(\"s1\", 5)\nlb.route_at(0, \"r1\", ttl=10)\nwith self.assertRaises(RuntimeError):\n    lb.complete_at(20, \"r1\")",
+        "kotlin": "val lb = LoadBalancer()\nlb.addServer(\"s1\", 5)\nlb.routeAt(0, \"r1\", 10)\nassertRaises { lb.completeAt(20, \"r1\") }"
+      }
+    },
+    {
+      "name": "Complete at before ttl works",
+      "code": {
+        "python": "lb = LoadBalancer()\nlb.add_server(\"s1\", 5)\nlb.route_at(0, \"r1\", ttl=100)\nlb.complete_at(5, \"r1\")",
+        "kotlin": "val lb = LoadBalancer()\nlb.addServer(\"s1\", 5)\nlb.routeAt(0, \"r1\", 100)\nlb.completeAt(5, \"r1\")"
+      }
+    },
+    {
+      "name": "Stats at reflects ttl",
+      "code": {
+        "python": "lb = LoadBalancer()\nlb.add_server(\"s1\", 10)\nlb.route_at(0, \"r1\", ttl=5)\nlb.route_at(1, \"r2\", ttl=100)\nlb.route_at(2, \"r3\")\n# At t=3, all 3 active\ns = lb.stats_at(3, \"s1\")\nself.assertEqual(s[\"current_load\"], 3)\nself.assertEqual(s[\"total_handled\"], 3)\n# At t=10, r1 expired\ns = lb.stats_at(10, \"s1\")\nself.assertEqual(s[\"current_load\"], 2)\nself.assertEqual(s[\"total_handled\"], 3)",
+        "kotlin": "val lb = LoadBalancer()\nlb.addServer(\"s1\", 10)\nlb.routeAt(0, \"r1\", 5)\nlb.routeAt(1, \"r2\", 100)\nlb.routeAt(2, \"r3\")\nvar s = lb.statsAt(3, \"s1\")\nassertEquals(3, s[\"current_load\"])\nassertEquals(3, s[\"total_handled\"])\ns = lb.statsAt(10, \"s1\")\nassertEquals(2, s[\"current_load\"])\nassertEquals(3, s[\"total_handled\"])"
+      }
+    },
+    {
+      "name": "Top servers at counts expirations",
+      "code": {
+        "python": "lb = LoadBalancer()\nlb.add_server(\"s1\", 10)\nlb.add_server(\"s2\", 10)\nlb.route_at(0, \"a\", ttl=1)\nlb.route_at(0, \"b\", ttl=1)\nlb.route_at(0, \"c\", ttl=1)\nlb.route_at(0, \"d\", ttl=100)\n# After 4 routes with L1 policy (lowest load + id):\n# r=a \u2192 s1 (both 0, s1 wins); r=b \u2192 s2; r=c \u2192 s1; r=d \u2192 s2\n# totals: s1=2, s2=2\n# top_servers_at(50, 2) \u2014 alphabetical tie\nself.assertEqual(lb.top_servers_at(50, 2), [\"s1\", \"s2\"])",
+        "kotlin": "val lb = LoadBalancer()\nlb.addServer(\"s1\", 10)\nlb.addServer(\"s2\", 10)\nlb.routeAt(0, \"a\", 1)\nlb.routeAt(0, \"b\", 1)\nlb.routeAt(0, \"c\", 1)\nlb.routeAt(0, \"d\", 100)\nassertEquals(listOf(\"s1\", \"s2\"), lb.topServersAt(50, 2))"
+      }
+    },
+    {
+      "name": "Backward compatible route",
+      "code": {
+        "python": "lb = LoadBalancer()\nlb.add_server(\"s1\", 5)\nlb.route_at(100, \"r1\")\n# route() with no timestamp uses current logical time\nlb.route(\"r2\")\ns = lb.stats(\"s1\")\nself.assertEqual(s[\"current_load\"], 2)",
+        "kotlin": "val lb = LoadBalancer()\nlb.addServer(\"s1\", 5)\nlb.routeAt(100, \"r1\")\nlb.route(\"r2\")\nassertEquals(2, lb.stats(\"s1\")[\"current_load\"])"
+      }
+    }
+  ]
+}

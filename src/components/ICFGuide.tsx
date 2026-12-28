@@ -26,7 +26,7 @@ export default function ICFGuide() {
               { level: 'L2', name: 'Feature Expansion', time: '20-30m', desc: 'New operations on top of L1. Queries, filtering, aggregations, sorting. Extends the API without touching the core model.' },
               { level: 'L3', name: 'Refactoring', time: '30-60m', desc: 'A cross-cutting concern (timestamps, TTL, transactions) that forces you to restructure L1/L2 code.' },
               { level: 'L4', name: 'Advanced Constraints', time: '30-60m', desc: 'History, rollback, snapshots, or complex state. Leverages good L3 architecture. Most candidates don\'t reach this.' },
-            ].map(({ level, name, time, desc, warn }) => (
+            ].map((entry: { level: string; name: string; time: string; desc: string; warn?: string }) => entry).map(({ level, name, time, desc, warn }) => (
               <div key={level} className="group flex items-start gap-4 bg-surface-1 border border-border-subtle hover:border-border p-4 transition-colors">
                 <div className="shrink-0 w-10 h-10 flex items-center justify-center bg-accent/10 border border-accent/20 text-accent font-mono text-sm font-bold">
                   {level}

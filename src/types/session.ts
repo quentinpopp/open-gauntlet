@@ -4,7 +4,7 @@ export interface Session {
   language: string;
   startedAt: number; // timestamp
   timeLimit: number; // seconds
-  currentLevel: 1 | 2 | 3 | 4;
+  currentLevel: number;
   completedLevels: number[];
   levelTimes: Record<number, number>; // level -> seconds spent
   code: string;
