@@ -1,4 +1,5 @@
 import type { TestCase } from '@/types';
+import { generateKotlinHarness, evaluateKotlinResults } from './kotlin-harness';
 
 /**
  * Generate a Python test harness that imports the user's solution class,
@@ -246,11 +247,17 @@ console.log(JSON.stringify(results));
 `;
 }
 
+export function generateHarness(language: string, className: string, testCases: TestCase[]): string {
+  if (language === 'python') return generatePythonHarness(className, testCases);
+  if (language === 'kotlin') return generateKotlinHarness(className, testCases);
+  throw new Error(`Unsupported language: ${language}`);
+}
+
 /**
  * Parse the harness JSON output from stdout.
  * The harness prints a marker line followed by the JSON array.
  */
-export function parseHarnessOutput(stdout: string): {
+export function parseHarnessOutput(stdout: string, language: string, testCases: TestCase[]): {
   name: string;
   passed: boolean;
   expected: string;
@@ -268,7 +275,8 @@ export function parseHarnessOutput(stdout: string): {
 
   const jsonStr = stdout.slice(markerIdx + marker.length).trim();
   try {
-    return JSON.parse(jsonStr);
+    const parsed = JSON.parse(jsonStr);
+    return language === 'kotlin' ? evaluateKotlinResults(parsed, testCases) : parsed;
   } catch {
     return null;
   }

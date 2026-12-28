@@ -3,7 +3,7 @@ import type { TestResult } from '@/types';
 import { execute, getExtension } from '@/lib/executor';
 import { getRun, saveCode, writeHarness, getRunDir } from '@/lib/runs';
 import { getProblemById } from '@/lib/problems';
-import { generatePythonHarness, parseHarnessOutput } from '@/lib/harness';
+import { generateHarness, parseHarnessOutput } from '@/lib/harness';
 
 /**
  * POST /api/run — Run visible tests only (no hidden tests, no submission record).
@@ -43,12 +43,8 @@ export async function POST(request: NextRequest) {
     // Run this level's visible tests only (matches real CodeSignal ICF behavior)
     const visibleTests = levelData.testCases.visible;
 
-    if (run.language === 'python') {
-      const harnessContent = generatePythonHarness(problem.className, visibleTests, false);
-      await writeHarness(runId, harnessContent, run.language);
-    } else {
-      throw new Error(`Unsupported language: ${run.language}`);
-    }
+    const harnessContent = generateHarness(run.language, problem.className, visibleTests);
+    await writeHarness(runId, harnessContent, run.language);
 
     const ext = getExtension(run.language);
     const result = await execute(run.language, `harness.${ext}`, getRunDir(runId));
@@ -57,7 +53,7 @@ export async function POST(request: NextRequest) {
     const markerIdx = result.stdout.indexOf('__HARNESS_RESULT__');
     const userStdout = markerIdx >= 0 ? result.stdout.slice(0, markerIdx) : result.stdout;
 
-    const harnessResults = parseHarnessOutput(result.stdout);
+    const harnessResults = parseHarnessOutput(result.stdout, run.language, visibleTests);
 
     if (!harnessResults) {
       return NextResponse.json({

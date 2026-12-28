@@ -8,7 +8,7 @@
   ],
   "time_limit_minutes": 90,
   "languages": [
-    "python"
+    "python", "kotlin"
   ],
   "class_name": "EventStore"
 }

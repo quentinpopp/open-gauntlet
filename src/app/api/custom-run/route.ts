@@ -1,13 +1,13 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { execute } from '@/lib/executor';
+import { execute, getExtension } from '@/lib/executor';
 import { getRun, saveCode, getRunDir } from '@/lib/runs';
 import { writeFile } from 'node:fs/promises';
 import path from 'node:path';
 
 /**
  * POST /api/custom-run — Run custom test code against the user's solution.
- * Writes the user's solution as solution.py, then runs a custom_test.py
- * that imports from it. Returns raw stdout/stderr.
+ * Writes the user's solution file, then runs a custom test file
+ * that uses it. Returns raw stdout/stderr.
  */
 export async function POST(request: NextRequest) {
   const body = await request.json();
@@ -31,10 +31,11 @@ export async function POST(request: NextRequest) {
 
     // Write custom test file
     const runDir = getRunDir(runId);
-    await writeFile(path.join(runDir, 'custom_test.py'), testCode, 'utf-8');
+    const testFile = `custom_test.${getExtension(run.language)}`;
+    await writeFile(path.join(runDir, testFile), testCode, 'utf-8');
 
     // Execute custom test
-    const result = await execute(run.language, 'custom_test.py', runDir);
+    const result = await execute(run.language, testFile, runDir);
 
     return NextResponse.json({
       stdout: result.stdout,

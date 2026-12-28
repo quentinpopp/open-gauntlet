@@ -15,42 +15,48 @@ interface TestPanelProps {
   executionTime: number | null;
   runId: string | null;
   code: string;
+  language: string;
 }
 
-function reconstructOperations(operations: (string | number | boolean | null)[][], className: string): string {
-  const varName = className.replace(/([A-Z])/g, (_, c: string, i: number) => (i === 0 ? c.toLowerCase() : '_' + c.toLowerCase())).replace(/^_/, '');
-  const lines: string[] = [];
-  for (let i = 0; i < operations.length; i++) {
-    const op = operations[i];
-    const method = op[0] as string;
-    const args = op.slice(1);
-    const isLast = i === operations.length - 1;
-    const prefix = isLast ? 'result = ' : '';
+type Operation = (string | number | boolean | null)[];
 
-    if (method === 'init') {
-      lines.push(`${varName} = ${className}(${args.map(stringifyArg).join(', ')})`);
-    } else {
-      lines.push(`${prefix}${varName}.${method}(${args.map(stringifyArg).join(', ')})`);
-    }
-  }
-  return lines.join('\n');
+function variableName(className: string, language: string): string {
+  if (language === 'kotlin') return className.charAt(0).toLowerCase() + className.slice(1);
+  return className.replace(/([A-Z])/g, (_, c: string, i: number) => (i === 0 ? c.toLowerCase() : '_' + c.toLowerCase())).replace(/^_/, '');
 }
 
-function stringifyArg(val: string | number | boolean | null): string {
-  if (val === null) return 'None';
+function reconstructOperations(operations: Operation[], className: string, language: string): string {
+  return operations
+    .map((op, i) => {
+      const line = formatOperation(op, className, language);
+      if (i !== operations.length - 1 || op[0] === 'init') return line;
+      return `${language === 'kotlin' ? 'val ' : ''}result = ${line}`;
+    })
+    .join('\n');
+}
+
+function stringifyArg(val: unknown, language: string): string {
+  const kotlin = language === 'kotlin';
+  if (val === null) return kotlin ? 'null' : 'None';
   if (typeof val === 'string') return `"${val}"`;
-  if (typeof val === 'boolean') return val ? 'True' : 'False';
+  if (typeof val === 'boolean') return kotlin ? String(val) : val ? 'True' : 'False';
+  if (kotlin && Array.isArray(val)) return `listOf(${val.map((v) => stringifyArg(v, language)).join(', ')})`;
+  if (kotlin && typeof val === 'object') {
+    const entries = Object.entries(val as Record<string, unknown>).map(([k, v]) => `"${k}" to ${stringifyArg(v, language)}`);
+    return `mapOf(${entries.join(', ')})`;
+  }
   return String(val);
 }
 
-function formatOperation(op: (string | number | boolean | null)[], className: string): string {
+function formatOperation(op: Operation, className: string, language: string): string {
   const method = op[0] as string;
-  const args = op.slice(1);
-  const varName = className.replace(/([A-Z])/g, (_, c: string, i: number) => (i === 0 ? c.toLowerCase() : '_' + c.toLowerCase())).replace(/^_/, '');
+  const args = op.slice(1).map((a) => stringifyArg(a, language)).join(', ');
+  const varName = variableName(className, language);
   if (method === 'init') {
-    return `${varName} = ${className}(${args.map(stringifyArg).join(', ')})`;
+    return `${language === 'kotlin' ? 'val ' : ''}${varName} = ${className}(${args})`;
   }
-  return `${varName}.${method}(${args.map(stringifyArg).join(', ')})`;
+  const name = language === 'kotlin' ? method.replace(/_([a-z])/g, (_, c: string) => c.toUpperCase()) : method;
+  return `${varName}.${name}(${args})`;
 }
 
 function formatValue(raw: string | undefined): string {
@@ -78,12 +84,15 @@ export default function TestPanel({
   executionTime,
   runId,
   code,
+  language,
 }: TestPanelProps) {
   const [expanded, setExpanded] = useState<Set<number>>(new Set());
   const [activeTab, setActiveTab] = useState<'tests' | 'custom'>('tests');
-  const [customCode, setCustomCode] = useState(() =>
-    `from solution import ${problem.className}\n\n# Write your test code here\nstore = ${problem.className}()\nprint(store)\n`
-  );
+  const customTemplate =
+    language === 'kotlin'
+      ? `fun main() {\n    // Write your test code here\n    val store = ${problem.className}()\n    println(store)\n}\n`
+      : `from solution import ${problem.className}\n\n# Write your test code here\nstore = ${problem.className}()\nprint(store)\n`;
+  const [customCode, setCustomCode] = useState(customTemplate);
   const [customOutput, setCustomOutput] = useState<{ stdout: string; stderr: string } | null>(null);
   const [isRunningCustom, setIsRunningCustom] = useState(false);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
@@ -201,6 +210,7 @@ export default function TestPanel({
               visibleTests={visibleTests}
               hiddenCount={hiddenCount}
               className={problem.className}
+              language={language}
               expanded={expanded}
               toggleExpand={toggleExpand}
             />
@@ -213,6 +223,7 @@ export default function TestPanel({
               totalCount={totalCount}
               visibleTests={visibleTests}
               className={problem.className}
+              language={language}
               expanded={expanded}
               toggleExpand={toggleExpand}
               executionTime={executionTime}
@@ -245,7 +256,7 @@ export default function TestPanel({
             }}
             spellCheck={false}
             className="flex-1 min-h-[80px] p-3 font-mono text-xs bg-surface-0 text-foreground border-b border-border resize-none focus:outline-none"
-            placeholder={`from solution import ${problem.className}\n\n# Write test code here...`}
+            placeholder={customTemplate}
           />
           {customOutput && (
             <div className="flex-1 overflow-auto p-3 space-y-2">
@@ -280,12 +291,14 @@ function PreRunTests({
   visibleTests,
   hiddenCount,
   className,
+  language,
   expanded,
   toggleExpand,
 }: {
   visibleTests: import('@/types').TestCase[];
   hiddenCount: number;
   className: string;
+  language: string;
   expanded: Set<number>;
   toggleExpand: (i: number) => void;
 }) {
@@ -314,7 +327,7 @@ function PreRunTests({
               <div className="px-2.5 pb-2.5">
                 <p className="text-[10px] font-mono text-[#666] uppercase mb-1">Input</p>
                 <pre className="font-mono text-xs text-foreground-secondary bg-surface-1 border border-border-subtle p-2 overflow-x-auto">
-                  {reconstructOperations(tc.operations, className)}
+                  {reconstructOperations(tc.operations, className, language)}
                 </pre>
               </div>
             )}
@@ -333,6 +346,7 @@ function TestResults({
   totalCount,
   visibleTests,
   className,
+  language,
   expanded,
   toggleExpand,
   executionTime,
@@ -344,6 +358,7 @@ function TestResults({
   totalCount: number;
   visibleTests: import('@/types').TestCase[];
   className: string;
+  language: string;
   expanded: Set<number>;
   toggleExpand: (i: number) => void;
   executionTime: number | null;
@@ -401,7 +416,7 @@ function TestResults({
                   <div>
                     <p className="text-[10px] font-mono text-[#666] uppercase mb-1">Input</p>
                     <pre className="font-mono text-xs text-foreground-secondary bg-surface-1 border border-border-subtle p-2 overflow-x-auto">
-                      {reconstructOperations(matchedTest.operations, className)}
+                      {reconstructOperations(matchedTest.operations, className, language)}
                     </pre>
                   </div>
                 )}
@@ -482,7 +497,7 @@ function TestResults({
               </div>
               {result.mismatchOperation && (
                 <pre className="font-mono text-xs text-foreground-secondary bg-surface-1 border border-border-subtle p-2 ml-5 mt-1 overflow-x-auto">
-                  {formatOperation(result.mismatchOperation, className)}
+                  {formatOperation(result.mismatchOperation, className, language)}
                 </pre>
               )}
               {result.mismatchExpected != null && (

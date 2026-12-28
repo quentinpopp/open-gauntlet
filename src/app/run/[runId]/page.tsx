@@ -258,7 +258,7 @@ export default function RunPage({
     setLoadingSolution(true);
     setShowSolutionModal(false);
     try {
-      const res = await fetch(`/api/problems/${state.problem.id}/solution?level=${state.session.currentLevel}`);
+      const res = await fetch(`/api/problems/${state.problem.id}/solution?level=${state.session.currentLevel}&language=${state.session.language}`);
       if (!res.ok) return;
       const data = await res.json();
       dispatch({ type: 'UPDATE_CODE', code: data.code });
@@ -266,6 +266,16 @@ export default function RunPage({
       setLoadingSolution(false);
     }
   }, [state.problem, state.session, dispatch]);
+
+  // Reopen an expired run with a fresh timer; code and passed levels are kept
+  const continuePracticing = useCallback(async () => {
+    const res = await fetch(`/api/runs/${runId}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ status: 'active', startedAt: Date.now(), elapsedAtPause: null }),
+    });
+    if (res.ok) window.location.reload();
+  }, [runId]);
 
   const { problem, session, leftTab, canAdvance, runOutput, testResults, testResultsPassed, isRunning, isSubmitting, expired, paused, finished, settings, saveStatus, lastExecutionTime, reviewMode } = state;
 
@@ -396,7 +406,7 @@ export default function RunPage({
               <div className="h-full flex flex-col bg-surface-1">
                 <div className="h-8 border-b border-border flex items-center px-3 shrink-0 bg-surface-0">
                   <span className="text-xs font-mono text-foreground-secondary">
-                    solution.{session.language === 'python' ? 'py' : session.language === 'javascript' ? 'js' : session.language}
+                    solution.{session.language === 'python' ? 'py' : session.language === 'javascript' ? 'js' : session.language === 'kotlin' ? 'kt' : session.language}
                   </span>
                 </div>
                 <div className="flex-1">
@@ -427,6 +437,7 @@ export default function RunPage({
                 executionTime={lastExecutionTime}
                 runId={state.runId}
                 code={session.code}
+                language={session.language}
               />
             </Panel>
           </Group>
@@ -446,12 +457,14 @@ export default function RunPage({
         onShowSolution={() => setShowSolutionModal(true)}
         saveStatus={saveStatus}
         reviewMode={reviewMode}
+        onContinue={session.completedLevels.length < problem.levels.length ? continuePracticing : undefined}
       />
 
       {devMode && (
         <DevPanel
           problem={problem}
           currentLevel={session.currentLevel}
+          language={session.language}
           dispatch={dispatch}
         />
       )}

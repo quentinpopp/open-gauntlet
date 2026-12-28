@@ -58,6 +58,7 @@ function validateTestSuite(data: unknown, problemId: string, level: number): Tes
 const LANG_EXTENSIONS: Record<string, string> = {
   python: 'py',
   javascript: 'js',
+  kotlin: 'kt',
   typescript: 'ts',
 };
 
@@ -205,8 +206,9 @@ export function stripHiddenTests(problem: Problem): Problem {
   };
 }
 
-export function getSolutionCode(problemId: string, level: number): string | null {
-  const solutionPath = path.join(PROBLEMS_DIR, problemId, 'solutions', `level-${level}.py`);
+export function getSolutionCode(problemId: string, level: number, language: string = 'python'): string | null {
+  if (!Object.hasOwn(LANG_EXTENSIONS, language)) return null;
+  const solutionPath = path.join(PROBLEMS_DIR, problemId, 'solutions', `level-${level}.${LANG_EXTENSIONS[language]}`);
   if (!fs.existsSync(solutionPath)) return null;
   return fs.readFileSync(solutionPath, 'utf-8');
 }

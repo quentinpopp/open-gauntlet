@@ -1,5 +1,6 @@
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
+import { buildKotlin } from './kotlin';
 
 const execFileAsync = promisify(execFile);
 
@@ -16,6 +17,11 @@ const LANGUAGE_CONFIGS: Record<string, LanguageConfig> = {
   python: {
     extension: 'py',
     candidates: ['python3', 'python', 'py'],
+  },
+  kotlin: {
+    extension: 'kt',
+    // Compiled and run via buildKotlin, not through candidates
+    candidates: [],
   },
   javascript: {
     extension: 'js',
@@ -95,8 +101,19 @@ export async function execute(
   cwd: string,
   timeoutMs: number = 30000
 ): Promise<ExecuteResult> {
-  const binary = await detectRuntime(language);
   const startTime = Date.now();
+
+  let binary: string;
+  let args = [filePath];
+  if (language === 'kotlin') {
+    const build = await buildKotlin(filePath, cwd);
+    if (build.error) {
+      return { stdout: '', stderr: build.error, exitCode: 1, executionTime: Date.now() - startTime, timedOut: false };
+    }
+    ({ command: binary, args } = build);
+  } else {
+    binary = await detectRuntime(language);
+  }
 
   const env = { ...process.env };
 
@@ -107,7 +124,7 @@ export async function execute(
   }
 
   try {
-    const { stdout, stderr } = await execFileAsync(binary, [filePath], {
+    const { stdout, stderr } = await execFileAsync(binary, args, {
       cwd,
       timeout: timeoutMs,
       maxBuffer: 10 * 1024 * 1024, // 10MB

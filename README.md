@@ -19,6 +19,14 @@ npm run dev
 
 Open [http://localhost:3000](http://localhost:3000). Requires Node.js 18+ and Python 3.8+.
 
+### Kotlin
+
+To solve problems in Kotlin you also need a JDK (17+) and the [Kotlin command-line compiler](https://github.com/JetBrains/kotlin/releases) (`kotlin-compiler-<version>.zip`). Java is found via `JAVA_HOME` or `PATH`. The compiler is found via `KOTLIN_HOME`, `kotlinc` on `PATH`, or by unzipping it to `~/.open-gauntlet/kotlinc`. Restart `npm run dev` after installing.
+
+Pick `kotlin` on the problem's setup page. Every run compiles your code first, so expect it to take noticeably longer than Python.
+
+**Code completion (optional):** unzip the standalone [kotlin-lsp](https://github.com/Kotlin/kotlin-lsp/releases) server (alpha, about 370 MB) to `~/.open-gauntlet/kotlin-lsp`, or set `KOTLIN_LSP_HOME`. Suggestions appear on Ctrl+Space, or while typing if **Autocomplete** is on in the settings.
+
 No Docker, no containers, no account, no cloud. Code runs locally on your machine.
 
 ## The Gauntlet Format

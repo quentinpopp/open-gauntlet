@@ -4,18 +4,7 @@ import { execute, getExtension } from '@/lib/executor';
 import { getRun, updateRun, saveCode, writeHarness, getRunDir, saveSubmission, countLevelSubmissions } from '@/lib/runs';
 import type { SubmissionRecord } from '@/lib/runs';
 import { getProblemById } from '@/lib/problems';
-import { generatePythonHarness, parseHarnessOutput } from '@/lib/harness';
-
-function generateHarness(
-  language: string,
-  className: string,
-  allTests: import('@/types').TestCase[]
-): string {
-  if (language === 'python') {
-    return generatePythonHarness(className, allTests, true);
-  }
-  throw new Error(`Unsupported language: ${language}`);
-}
+import { generateHarness, parseHarnessOutput } from '@/lib/harness';
 
 export async function POST(request: NextRequest) {
   let body: { runId: string; code: string; level: number };
@@ -70,7 +59,7 @@ export async function POST(request: NextRequest) {
     const markerIdx = result.stdout.indexOf('__HARNESS_RESULT__');
     const userStdout = markerIdx >= 0 ? result.stdout.slice(0, markerIdx) : result.stdout;
 
-    const harnessResults = parseHarnessOutput(result.stdout);
+    const harnessResults = parseHarnessOutput(result.stdout, run.language, allTests);
 
     if (!harnessResults) {
       const response: ValidateResponse = {

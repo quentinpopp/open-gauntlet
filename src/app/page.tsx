@@ -163,7 +163,7 @@ export default function Home() {
             my job search. The rest follow the same format and difficulty curve.
           </p>
           <p className="text-sm text-[#999] leading-relaxed mb-6">
-            Each problem runs as a timed 90-minute session: four levels, test-gated progression. Write Python
+            Each problem runs as a timed 90-minute session: four levels, test-gated progression. Write Python or Kotlin
             in the editor, run against visible tests, submit to check against hidden ones. Pass all tests and
             the next level unlocks. Your attempts save locally so you can review solutions and track improvement
             across sessions.

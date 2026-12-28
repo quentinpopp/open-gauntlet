@@ -2,6 +2,7 @@
 
 import dynamic from 'next/dynamic';
 import type { SessionSettings } from '@/hooks/useSession';
+import { registerKotlinCompletion } from '@/components/kotlin-completion';
 
 const MonacoEditor = dynamic(() => import('@monaco-editor/react'), { ssr: false });
 
@@ -14,7 +15,7 @@ interface EditorProps {
 }
 
 export default function Editor({ code, language, readOnly, settings, onChange }: EditorProps) {
-  const monacoLanguage = language === 'python' ? 'python' : 'javascript';
+  const monacoLanguage = language === 'python' || language === 'kotlin' ? language : 'javascript';
 
   return (
     <MonacoEditor
@@ -22,6 +23,9 @@ export default function Editor({ code, language, readOnly, settings, onChange }:
       language={monacoLanguage}
       value={code}
       theme="vs-dark"
+      onMount={(_editor, monaco) => {
+        if (language === 'kotlin') registerKotlinCompletion(monaco);
+      }}
       onChange={(value) => onChange(value ?? '')}
       options={{
         readOnly,
@@ -35,6 +39,7 @@ export default function Editor({ code, language, readOnly, settings, onChange }:
         quickSuggestions: settings.autocomplete,
         suggestOnTriggerCharacters: settings.autocomplete,
         acceptSuggestionOnCommitCharacter: settings.autocomplete,
+        wordBasedSuggestions: language === 'kotlin' ? 'off' : 'matchingDocuments',
         tabSize: 4,
         insertSpaces: true,
         cursorBlinking: 'smooth',

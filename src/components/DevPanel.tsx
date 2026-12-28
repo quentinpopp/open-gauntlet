@@ -11,17 +11,18 @@ type DevAction =
 interface DevPanelProps {
   problem: Problem;
   currentLevel: number;
+  language: string;
   dispatch: (action: DevAction) => void;
 }
 
-export default function DevPanel({ problem, currentLevel, dispatch }: DevPanelProps) {
+export default function DevPanel({ problem, currentLevel, language, dispatch }: DevPanelProps) {
   const [loading, setLoading] = useState(false);
   const maxLevel = problem.levels.length;
 
   async function loadSolution() {
     setLoading(true);
     try {
-      const res = await fetch(`/api/problems/${problem.id}/solution?level=${currentLevel}`);
+      const res = await fetch(`/api/problems/${problem.id}/solution?level=${currentLevel}&language=${language}`);
       if (!res.ok) return;
       const data = await res.json();
       dispatch({ type: 'UPDATE_CODE', code: data.code });

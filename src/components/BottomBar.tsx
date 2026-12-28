@@ -12,6 +12,7 @@ interface BottomBarProps {
   onShowSolution?: () => void;
   saveStatus: 'idle' | 'saving' | 'saved';
   reviewMode?: boolean;
+  onContinue?: () => void;
 }
 
 export default function BottomBar({
@@ -24,6 +25,7 @@ export default function BottomBar({
   onShowSolution,
   saveStatus,
   reviewMode,
+  onContinue,
 }: BottomBarProps) {
   if (reviewMode) {
     return (
@@ -39,6 +41,14 @@ export default function BottomBar({
           >
             All Problems
           </a>
+          {onContinue && (
+            <button
+              onClick={onContinue}
+              className="bg-green-600 hover:bg-green-500 text-white text-xs font-semibold transition-colors px-3.5 py-1.5"
+            >
+              Keep Practicing
+            </button>
+          )}
           <button
             onClick={onViewResults}
             className="bg-accent hover:bg-accent-hover text-white text-xs font-medium transition-colors px-3.5 py-1.5"
