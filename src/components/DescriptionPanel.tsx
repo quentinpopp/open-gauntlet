@@ -57,7 +57,7 @@ export default function DescriptionPanel({
                   className={`px-4 py-2 text-xs font-mono transition-colors relative ${
                     isActive
                       ? 'text-foreground'
-                      : 'text-[#666] hover:text-[#aaa]'
+                      : 'text-tone-666 hover:text-tone-aaa'
                   }`}
                 >
                   <span className="flex items-center gap-1.5">
@@ -87,7 +87,7 @@ export default function DescriptionPanel({
 
       {activeTab === 'settings' && (
         <div className="p-4">
-          <p className="text-[10px] font-mono text-[#aaa] uppercase tracking-widest mb-4">Settings</p>
+          <p className="text-[10px] font-mono text-tone-aaa uppercase tracking-widest mb-4">Settings</p>
           <SettingsForm
             settings={settings}
             onUpdate={onUpdateSettings}

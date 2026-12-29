@@ -18,7 +18,7 @@ export default function Settings({ settings, onUpdate, disabled, inSession }: Se
     <div className="relative">
       <button
         onClick={() => setOpen(!open)}
-        className="w-7 h-7 flex items-center justify-center hover:bg-surface-2 transition-colors text-[#aaa] hover:text-foreground"
+        className="w-7 h-7 flex items-center justify-center hover:bg-surface-2 transition-colors text-tone-aaa hover:text-foreground"
         title="Settings"
       >
         <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -31,7 +31,7 @@ export default function Settings({ settings, onUpdate, disabled, inSession }: Se
         <>
           <div className="fixed inset-0 z-40" onClick={() => setOpen(false)} />
           <div className="absolute right-0 top-9 z-50 w-56 bg-surface-2 border border-border shadow-xl p-4 space-y-3 animate-slide-down">
-            <h3 className="text-[10px] font-mono text-[#aaa] uppercase tracking-widest">Settings</h3>
+            <h3 className="text-[10px] font-mono text-tone-aaa uppercase tracking-widest">Settings</h3>
             <SettingsForm settings={settings} onUpdate={onUpdate} disabled={disabled} inSession={inSession} />
           </div>
         </>

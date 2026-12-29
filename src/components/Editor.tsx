@@ -3,6 +3,9 @@
 import dynamic from 'next/dynamic';
 import type { SessionSettings } from '@/hooks/useSession';
 import { registerKotlinCompletion } from '@/components/kotlin-completion';
+import { registerLspCompletion } from '@/components/lsp-completion';
+import { LANGUAGES } from '@/lib/languages';
+import { useTheme } from '@/lib/theme';
 
 const MonacoEditor = dynamic(() => import('@monaco-editor/react'), { ssr: false });
 
@@ -15,16 +18,28 @@ interface EditorProps {
 }
 
 export default function Editor({ code, language, readOnly, settings, onChange }: EditorProps) {
-  const monacoLanguage = language === 'python' || language === 'kotlin' ? language : 'javascript';
+  const theme = useTheme();
+  const { monaco: monacoLanguage, extension } = LANGUAGES[language] ?? LANGUAGES.javascript;
 
   return (
     <MonacoEditor
       height="100%"
       language={monacoLanguage}
+      // The TypeScript service goes by the file extension
+      path={`solution.${extension}`}
       value={code}
-      theme="vs-dark"
+      theme={theme === 'light' ? 'vs' : 'vs-dark'}
       onMount={(_editor, monaco) => {
         if (language === 'kotlin') registerKotlinCompletion(monaco);
+        if (language === 'go' || language === 'rust' || language === 'java') registerLspCompletion(monaco, language);
+        if (language === 'typescript') {
+          const service = monaco.languages.typescript ?? monaco.typescript;
+          service.typescriptDefaults.setCompilerOptions({
+            target: service.ScriptTarget.ESNext,
+            strict: true,
+            allowNonTsExtensions: true,
+          });
+        }
       }}
       onChange={(value) => onChange(value ?? '')}
       options={{

@@ -2,6 +2,7 @@
 
 import { useState, useCallback, useRef } from 'react';
 import type { Problem, TestResult } from '@/types';
+import { methodName } from '@/lib/languages';
 
 interface TestPanelProps {
   problem: Problem;
@@ -20,30 +21,71 @@ interface TestPanelProps {
 
 type Operation = (string | number | boolean | null)[];
 
+const NAMED_LIKE_PYTHON = new Set(['python', 'rust']);
+
 function variableName(className: string, language: string): string {
-  if (language === 'kotlin') return className.charAt(0).toLowerCase() + className.slice(1);
-  return className.replace(/([A-Z])/g, (_, c: string, i: number) => (i === 0 ? c.toLowerCase() : '_' + c.toLowerCase())).replace(/^_/, '');
+  const camel = className.charAt(0).toLowerCase() + className.slice(1);
+  return NAMED_LIKE_PYTHON.has(language) ? camel.replace(/[A-Z]/g, (c) => '_' + c.toLowerCase()) : camel;
+}
+
+/** A new variable holding this value. */
+function declare(name: string, value: string, language: string, mutable = false): string {
+  if (language === 'python') return `${name} = ${value}`;
+  if (language === 'kotlin') return `val ${name} = ${value}`;
+  if (language === 'java') return `var ${name} = ${value};`;
+  if (language === 'typescript') return `const ${name} = ${value};`;
+  if (language === 'go') return `${name} := ${value}`;
+  return `let ${mutable ? 'mut ' : ''}${name} = ${value};`;
 }
 
 function reconstructOperations(operations: Operation[], className: string, language: string): string {
   return operations
     .map((op, i) => {
-      const line = formatOperation(op, className, language);
-      if (i !== operations.length - 1 || op[0] === 'init') return line;
-      return `${language === 'kotlin' ? 'val ' : ''}result = ${line}`;
+      if (op[0] === 'init') return declare(variableName(className, language), constructorCall(className, language), language, true);
+      const call = formatOperation(op, className, language);
+      if (i === operations.length - 1) return declare('result', call, language);
+      return ['java', 'typescript', 'rust'].includes(language) ? call + ';' : call;
     })
     .join('\n');
 }
 
+function constructorCall(className: string, language: string): string {
+  if (language === 'java' || language === 'typescript') return `new ${className}()`;
+  if (language === 'go') return `New${className}()`;
+  if (language === 'rust') return `${className}::new()`;
+  return `${className}()`;
+}
+
 function stringifyArg(val: unknown, language: string): string {
-  const kotlin = language === 'kotlin';
-  if (val === null) return kotlin ? 'null' : 'None';
+  if (val === null) return { python: 'None', go: 'nil', rust: 'None' }[language] ?? 'null';
   if (typeof val === 'string') return `"${val}"`;
-  if (typeof val === 'boolean') return kotlin ? String(val) : val ? 'True' : 'False';
-  if (kotlin && Array.isArray(val)) return `listOf(${val.map((v) => stringifyArg(v, language)).join(', ')})`;
-  if (kotlin && typeof val === 'object') {
-    const entries = Object.entries(val as Record<string, unknown>).map(([k, v]) => `"${k}" to ${stringifyArg(v, language)}`);
-    return `mapOf(${entries.join(', ')})`;
+  if (typeof val === 'boolean') return language === 'python' ? (val ? 'True' : 'False') : String(val);
+  if (Array.isArray(val)) {
+    const items = val.map((v) => stringifyArg(v, language)).join(', ');
+    if (language === 'kotlin') return `listOf(${items})`;
+    if (language === 'java') return `List.of(${items})`;
+    if (language === 'go') return `[]string{${items}}`;
+    if (language === 'rust') return `vec![${val.map((v) => `${stringifyArg(v, language)}.into()`).join(', ')}]`;
+    return `[${items}]`;
+  }
+  if (typeof val === 'object') {
+    const entries = Object.entries(val as Record<string, unknown>);
+    const pairs = (format: (k: string, v: string) => string) =>
+      entries.map(([k, v]) => format(`"${k}"`, stringifyArg(v, language))).join(', ');
+    if (language === 'kotlin') return `mapOf(${pairs((k, v) => `${k} to ${v}`)})`;
+    if (language === 'java') return `Map.of(${pairs((k, v) => `${k}, ${v}`)})`;
+    if (language === 'go') return `map[string]any{${pairs((k, v) => `${k}: ${v}`)}}`;
+    if (language === 'rust') {
+      const values = entries.map(([k, v]) => {
+        const variant = typeof v === 'string' ? `Value::Str(${stringifyArg(v, language)}.into())`
+          : typeof v === 'boolean' ? `Value::Bool(${v})`
+          : typeof v === 'number' ? `Value::Int(${v})`
+          : 'Value::Null';
+        return `("${k}".into(), ${variant})`;
+      });
+      return `HashMap::from([${values.join(', ')}])`;
+    }
+    return `{${pairs((k, v) => `${k}: ${v}`)}}`;
   }
   return String(val);
 }
@@ -51,12 +93,27 @@ function stringifyArg(val: unknown, language: string): string {
 function formatOperation(op: Operation, className: string, language: string): string {
   const method = op[0] as string;
   const args = op.slice(1).map((a) => stringifyArg(a, language)).join(', ');
-  const varName = variableName(className, language);
-  if (method === 'init') {
-    return `${language === 'kotlin' ? 'val ' : ''}${varName} = ${className}(${args})`;
+  if (method === 'init') return constructorCall(className, language);
+  return `${variableName(className, language)}.${methodName(method, language)}(${args})`;
+}
+
+/** A starting point for the "custom" tab. */
+function customTemplateFor(className: string, language: string): string {
+  const comment = '// Write your test code here';
+  switch (language) {
+    case 'kotlin':
+      return `fun main() {\n    ${comment}\n    val store = ${className}()\n    println(store)\n}\n`;
+    case 'java':
+      return `class CustomTest {\n    public static void main(String[] args) {\n        ${comment}\n        var store = new ${className}();\n        System.out.println(store);\n    }\n}\n`;
+    case 'typescript':
+      return `${comment}\nconst store = new ${className}();\nconsole.log(store);\n`;
+    case 'go':
+      return `package main\n\nimport "fmt"\n\nfunc main() {\n\t${comment}\n\tstore := New${className}()\n\tfmt.Printf("%+v\\n", store)\n}\n`;
+    case 'rust':
+      return `include!("prelude.rs");\ninclude!("solution.rs");\n\nfn main() {\n    ${comment}\n    let mut store = ${className}::new();\n    println!("ready");\n}\n`;
+    default:
+      return `from solution import ${className}\n\n# Write your test code here\nstore = ${className}()\nprint(store)\n`;
   }
-  const name = language === 'kotlin' ? method.replace(/_([a-z])/g, (_, c: string) => c.toUpperCase()) : method;
-  return `${varName}.${name}(${args})`;
 }
 
 function formatValue(raw: string | undefined): string {
@@ -88,10 +145,7 @@ export default function TestPanel({
 }: TestPanelProps) {
   const [expanded, setExpanded] = useState<Set<number>>(new Set());
   const [activeTab, setActiveTab] = useState<'tests' | 'custom'>('tests');
-  const customTemplate =
-    language === 'kotlin'
-      ? `fun main() {\n    // Write your test code here\n    val store = ${problem.className}()\n    println(store)\n}\n`
-      : `from solution import ${problem.className}\n\n# Write your test code here\nstore = ${problem.className}()\nprint(store)\n`;
+  const customTemplate = customTemplateFor(problem.className, language);
   const [customCode, setCustomCode] = useState(customTemplate);
   const [customOutput, setCustomOutput] = useState<{ stdout: string; stderr: string } | null>(null);
   const [isRunningCustom, setIsRunningCustom] = useState(false);
@@ -145,7 +199,7 @@ export default function TestPanel({
           <button
             onClick={() => setActiveTab('tests')}
             className={`px-2 py-1 text-xs font-medium transition-colors ${
-              activeTab === 'tests' ? 'text-foreground' : 'text-[#666] hover:text-[#999]'
+              activeTab === 'tests' ? 'text-foreground' : 'text-tone-666 hover:text-tone-999'
             }`}
           >
             TESTS
@@ -153,7 +207,7 @@ export default function TestPanel({
           <button
             onClick={() => setActiveTab('custom')}
             className={`px-2 py-1 text-xs font-medium transition-colors ${
-              activeTab === 'custom' ? 'text-foreground' : 'text-[#666] hover:text-[#999]'
+              activeTab === 'custom' ? 'text-foreground' : 'text-tone-666 hover:text-tone-999'
             }`}
           >
             CUSTOM INPUT
@@ -174,7 +228,7 @@ export default function TestPanel({
             ) : (
               <>
                 Run Tests
-                <kbd className="text-[9px] text-[#aaa] font-mono opacity-60">^&#9166;</kbd>
+                <kbd className="text-[9px] text-tone-aaa font-mono opacity-60">^&#9166;</kbd>
               </>
             )}
           </button>
@@ -262,7 +316,7 @@ export default function TestPanel({
             <div className="flex-1 overflow-auto p-3 space-y-2">
               {customOutput.stdout && (
                 <div>
-                  <p className="text-[10px] font-mono text-[#666] uppercase mb-1">stdout</p>
+                  <p className="text-[10px] font-mono text-tone-666 uppercase mb-1">stdout</p>
                   <pre className="font-mono text-xs text-foreground/80 bg-surface-1 border border-border-subtle p-2 overflow-x-auto whitespace-pre-wrap">
                     {customOutput.stdout}
                   </pre>
@@ -270,14 +324,14 @@ export default function TestPanel({
               )}
               {customOutput.stderr && (
                 <div>
-                  <p className="text-[10px] font-mono text-[#666] uppercase mb-1">stderr</p>
+                  <p className="text-[10px] font-mono text-tone-666 uppercase mb-1">stderr</p>
                   <pre className="font-mono text-xs text-danger bg-danger/5 border border-danger/20 p-2 overflow-x-auto whitespace-pre-wrap">
                     {customOutput.stderr}
                   </pre>
                 </div>
               )}
               {!customOutput.stdout && !customOutput.stderr && (
-                <div className="text-xs text-[#666] font-mono">No output</div>
+                <div className="text-xs text-tone-666 font-mono">No output</div>
               )}
             </div>
           )}
@@ -304,7 +358,7 @@ function PreRunTests({
 }) {
   return (
     <div className="space-y-1.5">
-      <div className="text-xs text-[#666] px-2 mb-2">
+      <div className="text-xs text-tone-666 px-2 mb-2">
         {visibleTests.length} visible test{visibleTests.length !== 1 ? 's' : ''}, {hiddenCount} hidden test{hiddenCount !== 1 ? 's' : ''}
       </div>
       {visibleTests.map((tc, i) => {
@@ -316,16 +370,16 @@ function PreRunTests({
               className="w-full flex items-center gap-2 px-2.5 py-1.5 text-sm hover:bg-surface-1 transition-colors"
             >
               <svg
-                className={`w-3 h-3 text-[#555] transition-transform ${isExpanded ? 'rotate-90' : ''}`}
+                className={`w-3 h-3 text-tone-555 transition-transform ${isExpanded ? 'rotate-90' : ''}`}
                 fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth={2}
               >
                 <path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" />
               </svg>
-              <span className="text-sm text-[#aaa]">{tc.name}</span>
+              <span className="text-sm text-tone-aaa">{tc.name}</span>
             </button>
             {isExpanded && (
               <div className="px-2.5 pb-2.5">
-                <p className="text-[10px] font-mono text-[#666] uppercase mb-1">Input</p>
+                <p className="text-[10px] font-mono text-tone-666 uppercase mb-1">Input</p>
                 <pre className="font-mono text-xs text-foreground-secondary bg-surface-1 border border-border-subtle p-2 overflow-x-auto">
                   {tc.code?.[language] ?? reconstructOperations(tc.operations, className, language)}
                 </pre>
@@ -373,20 +427,20 @@ function TestResults({
       }`}>
         {totalPassed}/{totalCount} tests passed
         {visibleResults.length > 0 && hiddenResults.length > 0 && (
-          <span className="ml-2 text-[#666]">
+          <span className="ml-2 text-tone-666">
             ({visibleResults.filter(r => r.passed).length}/{visibleResults.length} visible, {hiddenResults.filter(r => r.passed).length}/{hiddenResults.length} hidden)
           </span>
         )}
       </div>
       {executionTime != null && (
-        <div className="text-[10px] font-mono text-[#666] px-2 mb-1">
+        <div className="text-[10px] font-mono text-tone-666 px-2 mb-1">
           Execution: {executionTime}ms
         </div>
       )}
       {hiddenResults.length > 0 ? (
-        <div className="text-[10px] text-[#666] px-2 mb-1 font-mono">Submit results (all tests)</div>
+        <div className="text-[10px] text-tone-666 px-2 mb-1 font-mono">Submit results (all tests)</div>
       ) : (
-        <div className="text-[10px] text-[#666] px-2 mb-1 font-mono">Run results (visible only)</div>
+        <div className="text-[10px] text-tone-666 px-2 mb-1 font-mono">Run results (visible only)</div>
       )}
 
       {/* Visible results */}
@@ -400,7 +454,7 @@ function TestResults({
               className="w-full flex items-center gap-2 px-2.5 py-1.5 text-sm hover:bg-surface-1 transition-colors"
             >
               <svg
-                className={`w-3 h-3 text-[#555] transition-transform ${isExpanded ? 'rotate-90' : ''}`}
+                className={`w-3 h-3 text-tone-555 transition-transform ${isExpanded ? 'rotate-90' : ''}`}
                 fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth={2}
               >
                 <path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" />
@@ -414,7 +468,7 @@ function TestResults({
               <div className="px-2.5 pb-2.5 space-y-2">
                 {matchedTest && (
                   <div>
-                    <p className="text-[10px] font-mono text-[#666] uppercase mb-1">Input</p>
+                    <p className="text-[10px] font-mono text-tone-666 uppercase mb-1">Input</p>
                     <pre className="font-mono text-xs text-foreground-secondary bg-surface-1 border border-border-subtle p-2 overflow-x-auto">
                       {matchedTest.code?.[language] ?? reconstructOperations(matchedTest.operations, className, language)}
                     </pre>
@@ -423,28 +477,28 @@ function TestResults({
                 <div className="text-xs font-mono space-y-0.5 text-[11px]">
                   {result.mismatchIndex != null && !result.passed ? (
                     <>
-                      <div className="text-[#666] mb-0.5">
+                      <div className="text-tone-666 mb-0.5">
                         Failed at operation {result.mismatchIndex + 1}
                         {result.mismatchOperation && (
-                          <span className="ml-1 text-[#555]">
+                          <span className="ml-1 text-tone-555">
                             ({(result.mismatchOperation[0] as string)})
                           </span>
                         )}
                       </div>
-                      <div className="text-[#aaa]">
+                      <div className="text-tone-aaa">
                         Expected: <span className="text-success">{formatValue(result.mismatchExpected)}</span>
                       </div>
-                      <div className="text-[#aaa]">
+                      <div className="text-tone-aaa">
                         Actual: <span className="text-danger">{formatValue(result.mismatchActual)}</span>
                       </div>
                     </>
                   ) : (
                     <>
-                      <div className="text-[#aaa]">
+                      <div className="text-tone-aaa">
                         Expected: <span className="text-success">{result.expected}</span>
                       </div>
                       {(!result.passed || result.actual !== result.expected) && (
-                        <div className="text-[#aaa]">
+                        <div className="text-tone-aaa">
                           Actual: <span className="text-danger">{formatValue(result.actual)}</span>
                         </div>
                       )}
@@ -453,7 +507,7 @@ function TestResults({
                 </div>
                 {result.stdout && result.stdout.trim() && (
                   <div>
-                    <p className="text-[10px] font-mono text-[#666] uppercase mb-1">Output</p>
+                    <p className="text-[10px] font-mono text-tone-666 uppercase mb-1">Output</p>
                     <pre className="font-mono text-xs text-foreground/80 bg-surface-1 border border-border-subtle p-2 overflow-x-auto max-h-[20vh]">
                       {result.stdout}
                     </pre>
@@ -468,7 +522,7 @@ function TestResults({
       {/* Hidden results (only after submit) */}
       {hiddenResults.length > 0 && (
         <div className="border border-border mt-2 p-2.5">
-          <div className="flex items-center gap-2 text-sm text-[#aaa]">
+          <div className="flex items-center gap-2 text-sm text-tone-aaa">
             <svg className="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
             </svg>
@@ -486,10 +540,10 @@ function TestResults({
             <div key={i} className="mt-2 border-t border-border-subtle pt-2">
               <div className="flex items-center gap-2 mb-1">
                 <span className="text-sm text-danger">{'\u2717'}</span>
-                <span className="text-sm text-[#aaa]">
+                <span className="text-sm text-tone-aaa">
                   {result.name} (hidden)
                   {result.mismatchIndex != null && (
-                    <span className="ml-1 text-[#666]">
+                    <span className="ml-1 text-tone-666">
                       — failed at operation {result.mismatchIndex + 1}
                     </span>
                   )}
@@ -502,11 +556,11 @@ function TestResults({
               )}
               {result.mismatchExpected != null && (
                 <div className="text-xs font-mono ml-5 mt-1 space-y-0.5">
-                  <div className="text-[#aaa]">
+                  <div className="text-tone-aaa">
                     Expected: <span className="text-success">{formatValue(result.mismatchExpected)}</span>
                   </div>
                   {result.mismatchActual != null && (
-                    <div className="text-[#aaa]">
+                    <div className="text-tone-aaa">
                       Actual: <span className="text-danger">{formatValue(result.mismatchActual)}</span>
                     </div>
                   )}
@@ -514,7 +568,7 @@ function TestResults({
               )}
               {result.stdout && result.stdout.trim() && (
                 <div className="ml-5 mt-1">
-                  <p className="text-[10px] font-mono text-[#666] uppercase mb-1">Output</p>
+                  <p className="text-[10px] font-mono text-tone-666 uppercase mb-1">Output</p>
                   <pre className="font-mono text-xs text-foreground/80 bg-surface-1 border border-border-subtle p-2 overflow-x-auto max-h-[20vh]">
                     {result.stdout}
                   </pre>

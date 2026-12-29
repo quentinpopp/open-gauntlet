@@ -1,9 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server';
 import type { TestResult } from '@/types';
-import { execute, getExtension } from '@/lib/executor';
+import { execute } from '@/lib/executor';
+import { extensionOf } from '@/lib/languages';
 import { getRun, saveCode, writeHarness, getRunDir } from '@/lib/runs';
 import { getProblemById } from '@/lib/problems';
-import { explainFailure, generateHarness, parseHarnessOutput } from '@/lib/harness';
+import { explainFailure, generateHarness, parseHarnessOutput, userOutput } from '@/lib/harness';
 
 /**
  * POST /api/run — Run visible tests only (no hidden tests, no submission record).
@@ -43,15 +44,14 @@ export async function POST(request: NextRequest) {
     // Run this level's visible tests only (matches real CodeSignal ICF behavior)
     const visibleTests = levelData.testCases.visible;
 
-    const harnessContent = generateHarness(run.language, problem.className, visibleTests);
+    const harnessContent = generateHarness(run.language, problem.className, visibleTests, code);
     await writeHarness(runId, harnessContent, run.language);
 
-    const ext = getExtension(run.language);
+    const ext = extensionOf(run.language);
     const result = await execute(run.language, `harness.${ext}`, getRunDir(runId));
 
     // Extract user stdout (before harness marker)
-    const markerIdx = result.stdout.indexOf('__HARNESS_RESULT__');
-    const userStdout = markerIdx >= 0 ? result.stdout.slice(0, markerIdx) : result.stdout;
+    const userStdout = userOutput(result.stdout);
 
     const harnessResults = parseHarnessOutput(result.stdout, run.language, visibleTests);
 

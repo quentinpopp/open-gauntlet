@@ -1,0 +1,145 @@
+package main
+
+import (
+	"cmp"
+	"container/heap"
+	"maps"
+	"slices"
+)
+
+type server struct {
+	capacity, load, handled int
+}
+
+type slot struct {
+	load int
+	id   string
+}
+
+// Min-heap of (load, server id); entries that no longer match are skipped
+type slotHeap []slot
+
+func (h slotHeap) Len() int      { return len(h) }
+func (h slotHeap) Swap(i, j int) { h[i], h[j] = h[j], h[i] }
+func (h slotHeap) Less(i, j int) bool {
+	return h[i].load < h[j].load || (h[i].load == h[j].load && h[i].id < h[j].id)
+}
+func (h *slotHeap) Push(x any) { *h = append(*h, x.(slot)) }
+func (h *slotHeap) Pop() any {
+	old := *h
+	last := old[len(old)-1]
+	*h = old[:len(old)-1]
+	return last
+}
+
+type request struct {
+	serverID string
+	expiry   int // math.MaxInt: never
+}
+
+type LoadBalancer struct {
+	servers map[string]*server
+	active  map[string]request
+	free    slotHeap
+}
+
+func NewLoadBalancer() *LoadBalancer {
+	return &LoadBalancer{
+		servers: map[string]*server{},
+		active:  map[string]request{},
+	}
+}
+
+func (lb *LoadBalancer) server(id string) *server {
+	s := lb.servers[id]
+	if s == nil {
+		panic("unknown server")
+	}
+	return s
+}
+
+func (lb *LoadBalancer) pick() *string {
+	for lb.free.Len() > 0 {
+		top := lb.free[0]
+		if s := lb.servers[top.id]; s != nil && s.load == top.load && s.load < s.capacity {
+			return &top.id
+		}
+		heap.Pop(&lb.free)
+	}
+	return nil
+}
+
+func (lb *LoadBalancer) changeLoad(id string, delta int) {
+	s := lb.server(id)
+	s.load += delta
+	heap.Push(&lb.free, slot{s.load, id})
+}
+
+func (lb *LoadBalancer) assign(requestID string, expiry int) *string {
+	if _, exists := lb.active[requestID]; exists {
+		panic("already active")
+	}
+	id := lb.pick()
+	if id == nil {
+		return nil
+	}
+	lb.changeLoad(*id, 1)
+	lb.server(*id).handled++
+	lb.active[requestID] = request{*id, expiry}
+	return id
+}
+
+func (lb *LoadBalancer) release(requestID string) {
+	r, ok := lb.active[requestID]
+	if !ok {
+		panic("not active")
+	}
+	delete(lb.active, requestID)
+	lb.changeLoad(r.serverID, -1)
+}
+
+func (lb *LoadBalancer) AddServer(serverID string, capacity int) {
+	if lb.servers[serverID] != nil {
+		panic("server exists")
+	}
+	lb.servers[serverID] = &server{capacity: capacity}
+	heap.Push(&lb.free, slot{0, serverID})
+}
+
+func (lb *LoadBalancer) RemoveServer(serverID string) {
+	lb.server(serverID)
+	delete(lb.servers, serverID)
+	for requestID, r := range lb.active {
+		if r.serverID == serverID {
+			delete(lb.active, requestID)
+		}
+	}
+}
+
+func (lb *LoadBalancer) Route(requestID string) *string {
+	return lb.assign(requestID, 0)
+}
+
+func (lb *LoadBalancer) Complete(requestID string) {
+	lb.release(requestID)
+}
+
+func (lb *LoadBalancer) stats(serverID string) map[string]int {
+	s := lb.server(serverID)
+	return map[string]int{"capacity": s.capacity, "current_load": s.load, "total_handled": s.handled}
+}
+
+func (lb *LoadBalancer) Stats(serverID string) map[string]int {
+	return lb.stats(serverID)
+}
+
+func (lb *LoadBalancer) topServers(n int) []string {
+	ids := slices.SortedFunc(maps.Keys(lb.servers), func(a, b string) int {
+		return cmp.Or(cmp.Compare(lb.servers[b].handled, lb.servers[a].handled), cmp.Compare(a, b))
+	})
+	return ids[:min(n, len(ids))]
+}
+
+func (lb *LoadBalancer) TopServers(n int) []string {
+	return lb.topServers(n)
+}

@@ -1,5 +1,6 @@
 import fs from 'fs';
 import path from 'path';
+import { LANGUAGES, extensionOf } from './languages';
 import type { Problem, ProblemLevel, TestSuite, TestCase } from '@/types';
 
 const PROBLEMS_DIR = path.join(process.cwd(), 'problems');
@@ -58,17 +59,10 @@ function validateTestSuite(data: unknown, problemId: string, level: number): Tes
   };
 }
 
-const LANG_EXTENSIONS: Record<string, string> = {
-  python: 'py',
-  javascript: 'js',
-  kotlin: 'kt',
-  typescript: 'ts',
-};
-
 function loadStarterCode(dir: string, languages: string[]): Record<string, string> {
   const starterCode: Record<string, string> = {};
   for (const lang of languages) {
-    const ext = LANG_EXTENSIONS[lang] || lang;
+    const ext = LANGUAGES[lang]?.extension ?? lang;
     const starterPath = path.join(dir, `starter.${ext}`);
     if (fs.existsSync(starterPath)) {
       starterCode[lang] = fs.readFileSync(starterPath, 'utf-8');
@@ -211,8 +205,8 @@ export function stripHiddenTests(problem: Problem): Problem {
 }
 
 export function getSolutionCode(problemId: string, level: number, language: string = 'python'): string | null {
-  if (!Object.hasOwn(LANG_EXTENSIONS, language)) return null;
-  const solutionPath = path.join(PROBLEMS_DIR, problemId, 'solutions', `level-${level}.${LANG_EXTENSIONS[language]}`);
+  if (!Object.hasOwn(LANGUAGES, language)) return null;
+  const solutionPath = path.join(PROBLEMS_DIR, problemId, 'solutions', `level-${level}.${extensionOf(language)}`);
   if (!fs.existsSync(solutionPath)) return null;
   return fs.readFileSync(solutionPath, 'utf-8');
 }

@@ -38,7 +38,7 @@ const tabs = [
 
 export default function IconSidebar({ activeTab, onTabChange }: IconSidebarProps) {
   return (
-    <div className="w-10 shrink-0 bg-[#1a1a1a] border-r border-border flex flex-col items-center pt-1">
+    <div className="w-10 shrink-0 bg-surface-sidebar border-r border-border flex flex-col items-center pt-1">
       {tabs.map((tab) => {
         const isActive = activeTab === tab.id;
         return (
@@ -49,7 +49,7 @@ export default function IconSidebar({ activeTab, onTabChange }: IconSidebarProps
             className={`w-10 h-10 flex items-center justify-center transition-colors relative ${
               isActive
                 ? 'text-accent'
-                : 'text-[#666] hover:text-[#999]'
+                : 'text-tone-666 hover:text-tone-999'
             }`}
           >
             {isActive && (

@@ -4,21 +4,33 @@
       "name": "Snapshot and restore basic",
       "code": {
         "python": "lb = LoadBalancer()\nlb.add_server(\"s1\", 5)\nlb.route_at(0, \"r1\")\nsnap = lb.snapshot(5)\nlb.route_at(6, \"r2\")\ns = lb.stats_at(6, \"s1\")\nself.assertEqual(s[\"current_load\"], 2)\nlb.restore(snap)\ns = lb.stats_at(5, \"s1\")\nself.assertEqual(s[\"current_load\"], 1)",
-        "kotlin": "val lb = LoadBalancer()\nlb.addServer(\"s1\", 5)\nlb.routeAt(0, \"r1\")\nval snap = lb.snapshot(5)\nlb.routeAt(6, \"r2\")\nassertEquals(2, lb.statsAt(6, \"s1\")[\"current_load\"])\nlb.restore(snap)\nassertEquals(1, lb.statsAt(5, \"s1\")[\"current_load\"])"
+        "kotlin": "val lb = LoadBalancer()\nlb.addServer(\"s1\", 5)\nlb.routeAt(0, \"r1\")\nval snap = lb.snapshot(5)\nlb.routeAt(6, \"r2\")\nassertEquals(2, lb.statsAt(6, \"s1\")[\"current_load\"])\nlb.restore(snap)\nassertEquals(1, lb.statsAt(5, \"s1\")[\"current_load\"])",
+        "java": "var lb = new LoadBalancer();\nlb.addServer(\"s1\", 5);\nlb.routeAt(0, \"r1\");\nvar snap = lb.snapshot(5);\nlb.routeAt(6, \"r2\");\nassertEquals(2, lb.statsAt(6, \"s1\").get(\"current_load\"));\nlb.restore(snap);\nassertEquals(1, lb.statsAt(5, \"s1\").get(\"current_load\"));",
+        "typescript": "const lb = new LoadBalancer();\nlb.addServer(\"s1\", 5);\nlb.routeAt(0, \"r1\");\nconst snap = lb.snapshot(5);\nlb.routeAt(6, \"r2\");\nassertEquals(2, lb.statsAt(6, \"s1\")[\"current_load\"]);\nlb.restore(snap);\nassertEquals(1, lb.statsAt(5, \"s1\")[\"current_load\"]);",
+        "go": "lb := NewLoadBalancer()\nlb.AddServer(\"s1\", 5)\nlb.RouteAt(0, \"r1\")\nsnap := lb.Snapshot(5)\nlb.RouteAt(6, \"r2\")\nassertEquals(2, lb.StatsAt(6, \"s1\")[\"current_load\"])\nlb.Restore(snap)\nassertEquals(1, lb.StatsAt(5, \"s1\")[\"current_load\"])",
+        "rust": "let mut lb = LoadBalancer::new();\nlb.add_server(\"s1\", 5);\nlb.route_at(0, \"r1\", None);\nlet snap = lb.snapshot(5);\nlb.route_at(6, \"r2\", None);\nassert_same!(2, lb.stats_at(6, \"s1\")[\"current_load\"]);\nlb.restore(&snap);\nassert_same!(1, lb.stats_at(5, \"s1\")[\"current_load\"]);"
       }
     },
     {
       "name": "Restore unknown raises",
       "code": {
         "python": "lb = LoadBalancer()\nwith self.assertRaises(RuntimeError):\n    lb.restore(\"bogus\")",
-        "kotlin": "val lb = LoadBalancer()\nassertRaises { lb.restore(\"bogus\") }"
+        "kotlin": "val lb = LoadBalancer()\nassertRaises { lb.restore(\"bogus\") }",
+        "java": "var lb = new LoadBalancer();\nassertRaises(() -> lb.restore(\"bogus\"));",
+        "typescript": "const lb = new LoadBalancer();\nassertRaises(() => lb.restore(\"bogus\"));",
+        "go": "lb := NewLoadBalancer()\nassertRaises(func() { lb.Restore(\"bogus\") })",
+        "rust": "let mut lb = LoadBalancer::new();\nassert_raises!(lb.restore(\"bogus\"));"
       }
     },
     {
       "name": "Ttl recalculated after restore",
       "code": {
         "python": "lb = LoadBalancer()\nlb.add_server(\"s1\", 5)\nlb.route_at(0, \"r1\", ttl=10)  # expires at t=10\nsnap = lb.snapshot(3)          # at snapshot time, 7 seconds left\nlb.route_at(4, \"r2\", ttl=10)\nlb.route_at(5, \"r3\")\nlb.restore(snap)\n# After restore, logical time = 3, r1 still has 7 left \u2192 expires at t=10\ns = lb.stats_at(9, \"s1\")\nself.assertEqual(s[\"current_load\"], 1)\ns = lb.stats_at(11, \"s1\")\nself.assertEqual(s[\"current_load\"], 0)",
-        "kotlin": "val lb = LoadBalancer()\nlb.addServer(\"s1\", 5)\nlb.routeAt(0, \"r1\", 10)\nval snap = lb.snapshot(3)\nlb.routeAt(4, \"r2\", 10)\nlb.routeAt(5, \"r3\")\nlb.restore(snap)\nassertEquals(1, lb.statsAt(9, \"s1\")[\"current_load\"])\nassertEquals(0, lb.statsAt(11, \"s1\")[\"current_load\"])"
+        "kotlin": "val lb = LoadBalancer()\nlb.addServer(\"s1\", 5)\nlb.routeAt(0, \"r1\", 10)\nval snap = lb.snapshot(3)\nlb.routeAt(4, \"r2\", 10)\nlb.routeAt(5, \"r3\")\nlb.restore(snap)\nassertEquals(1, lb.statsAt(9, \"s1\")[\"current_load\"])\nassertEquals(0, lb.statsAt(11, \"s1\")[\"current_load\"])",
+        "java": "var lb = new LoadBalancer();\nlb.addServer(\"s1\", 5);\nlb.routeAt(0, \"r1\", 10);\nvar snap = lb.snapshot(3);\nlb.routeAt(4, \"r2\", 10);\nlb.routeAt(5, \"r3\");\nlb.restore(snap);\nassertEquals(1, lb.statsAt(9, \"s1\").get(\"current_load\"));\nassertEquals(0, lb.statsAt(11, \"s1\").get(\"current_load\"));",
+        "typescript": "const lb = new LoadBalancer();\nlb.addServer(\"s1\", 5);\nlb.routeAt(0, \"r1\", 10);\nconst snap = lb.snapshot(3);\nlb.routeAt(4, \"r2\", 10);\nlb.routeAt(5, \"r3\");\nlb.restore(snap);\nassertEquals(1, lb.statsAt(9, \"s1\")[\"current_load\"]);\nassertEquals(0, lb.statsAt(11, \"s1\")[\"current_load\"]);",
+        "go": "lb := NewLoadBalancer()\nlb.AddServer(\"s1\", 5)\nlb.RouteAt(0, \"r1\", 10)\nsnap := lb.Snapshot(3)\nlb.RouteAt(4, \"r2\", 10)\nlb.RouteAt(5, \"r3\")\nlb.Restore(snap)\nassertEquals(1, lb.StatsAt(9, \"s1\")[\"current_load\"])\nassertEquals(0, lb.StatsAt(11, \"s1\")[\"current_load\"])",
+        "rust": "let mut lb = LoadBalancer::new();\nlb.add_server(\"s1\", 5);\nlb.route_at(0, \"r1\", Some(10));\nlet snap = lb.snapshot(3);\nlb.route_at(4, \"r2\", Some(10));\nlb.route_at(5, \"r3\", None);\nlb.restore(&snap);\nassert_same!(1, lb.stats_at(9, \"s1\")[\"current_load\"]);\nassert_same!(0, lb.stats_at(11, \"s1\")[\"current_load\"]);"
       }
     }
   ],
@@ -27,7 +39,11 @@
       "name": "Snapshot preserves total handled",
       "code": {
         "python": "lb = LoadBalancer()\nlb.add_server(\"s1\", 5)\nfor i in range(3):\n    lb.route_at(i, f\"r{i}\")\n    lb.complete_at(i, f\"r{i}\")\nsnap = lb.snapshot(5)\nfor i in range(5):\n    lb.route_at(10 + i, f\"x{i}\")\nlb.restore(snap)\ns = lb.stats_at(5, \"s1\")\nself.assertEqual(s[\"total_handled\"], 3)",
-        "kotlin": "val lb = LoadBalancer()\nlb.addServer(\"s1\", 5)\nfor (i in 0 until 3) {\n    lb.routeAt(i, \"r$i\")\n    lb.completeAt(i, \"r$i\")\n}\nval snap = lb.snapshot(5)\nfor (i in 0 until 5) lb.routeAt(10 + i, \"x$i\")\nlb.restore(snap)\nassertEquals(3, lb.statsAt(5, \"s1\")[\"total_handled\"])"
+        "kotlin": "val lb = LoadBalancer()\nlb.addServer(\"s1\", 5)\nfor (i in 0 until 3) {\n    lb.routeAt(i, \"r$i\")\n    lb.completeAt(i, \"r$i\")\n}\nval snap = lb.snapshot(5)\nfor (i in 0 until 5) lb.routeAt(10 + i, \"x$i\")\nlb.restore(snap)\nassertEquals(3, lb.statsAt(5, \"s1\")[\"total_handled\"])",
+        "java": "var lb = new LoadBalancer();\nlb.addServer(\"s1\", 5);\nfor (int i = 0; i < 3; i++) {\n    lb.routeAt(i, \"r\" + i);\n    lb.completeAt(i, \"r\" + i);\n}\nvar snap = lb.snapshot(5);\nfor (int i = 0; i < 5; i++) {\n    lb.routeAt(10 + i, \"x\" + i);\n}\nlb.restore(snap);\nassertEquals(3, lb.statsAt(5, \"s1\").get(\"total_handled\"));",
+        "typescript": "const lb = new LoadBalancer();\nlb.addServer(\"s1\", 5);\nfor (let i = 0; i < 3; i++) {\n    lb.routeAt(i, \"r\" + i);\n    lb.completeAt(i, \"r\" + i);\n}\nconst snap = lb.snapshot(5);\nfor (let i = 0; i < 5; i++) {\n    lb.routeAt(10 + i, \"x\" + i);\n}\nlb.restore(snap);\nassertEquals(3, lb.statsAt(5, \"s1\")[\"total_handled\"]);",
+        "go": "lb := NewLoadBalancer()\nlb.AddServer(\"s1\", 5)\nfor i := 0; i < 3; i++ {\n    lb.RouteAt(i, fmt.Sprintf(\"r%d\", i))\n    lb.CompleteAt(i, fmt.Sprintf(\"r%d\", i))\n}\nsnap := lb.Snapshot(5)\nfor i := 0; i < 5; i++ {\n    lb.RouteAt(10 + i, fmt.Sprintf(\"x%d\", i))\n}\nlb.Restore(snap)\nassertEquals(3, lb.StatsAt(5, \"s1\")[\"total_handled\"])",
+        "rust": "let mut lb = LoadBalancer::new();\nlb.add_server(\"s1\", 5);\nfor i in 0..3 {\n    lb.route_at(i, &format!(\"r{i}\"), None);\n    lb.complete_at(i, &format!(\"r{i}\"));\n}\nlet snap = lb.snapshot(5);\nfor i in 0..5 {\n    lb.route_at(10 + i, &format!(\"x{i}\"), None);\n}\nlb.restore(&snap);\nassert_same!(3, lb.stats_at(5, \"s1\")[\"total_handled\"]);"
       }
     }
   ]

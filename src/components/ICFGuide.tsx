@@ -8,12 +8,12 @@ export default function ICFGuide() {
           <h2 className="text-2xl font-bold text-foreground tracking-tight mb-2">
             The Gauntlet Format
           </h2>
-          <p className="text-sm text-[#ccc] leading-relaxed max-w-2xl mb-4">
+          <p className="text-sm text-tone-ccc leading-relaxed max-w-2xl mb-4">
             One project, four escalating levels. You build something, then extend it until it breaks and you
             have to refactor. CodeSignal calls their version ICF (Industry Coding Framework). The same structure
             shows up on CoderPad, in live interviews, and at onsite rounds. We call it a Gauntlet.
           </p>
-          <p className="text-sm text-[#999] leading-relaxed max-w-2xl mb-10">
+          <p className="text-sm text-tone-999 leading-relaxed max-w-2xl mb-10">
             The mechanics vary by context: async assessments have timers and automated test gates; live
             interviews are interviewer-paced with no clock; onsites often have no formal testing at all.
             What&apos;s described here is the general pattern. Treat the specifics as guidelines, not rules.
@@ -34,9 +34,9 @@ export default function ICFGuide() {
                 <div className="min-w-0 flex-1">
                   <div className="flex items-baseline gap-3 mb-1">
                     <span className="text-sm font-semibold text-foreground">{name}</span>
-                    <span className="text-xs font-mono text-[#aaa]">{time}</span>
+                    <span className="text-xs font-mono text-tone-aaa">{time}</span>
                   </div>
-                  <p className="text-sm text-[#ccc] leading-relaxed">
+                  <p className="text-sm text-tone-ccc leading-relaxed">
                     {desc}
                     {warn && <span className="text-warning font-medium"> {warn}</span>}
                   </p>
@@ -48,7 +48,7 @@ export default function ICFGuide() {
           {/* Scoring */}
           <div className="mt-10">
             <h3 className="text-sm font-semibold text-foreground mb-2">Scoring</h3>
-            <p className="text-xs text-[#aaa] mb-4">
+            <p className="text-xs text-tone-aaa mb-4">
               CodeSignal&apos;s ICF uses a 200-600 scale with the following rubric. Other platforms may score differently,
               but the emphasis on refactoring quality and design is consistent across implementations.
             </p>
@@ -63,15 +63,15 @@ export default function ICFGuide() {
                 { label: 'Time & process signals', weight: '5%', pct: 5 },
               ].map(({ label, weight, pct }) => (
                 <div key={label} className="group flex items-center gap-3">
-                  <span className="text-sm text-[#ccc] flex-1 min-w-0 truncate">{label}</span>
+                  <span className="text-sm text-tone-ccc flex-1 min-w-0 truncate">{label}</span>
                   <div className="w-32 h-1.5 bg-surface-2 overflow-hidden shrink-0 hidden sm:block">
                     <div className="h-full bg-accent/40" style={{ width: `${pct * 2.5}%` }} />
                   </div>
-                  <span className="font-mono text-xs text-[#aaa] w-8 text-right shrink-0">{weight}</span>
+                  <span className="font-mono text-xs text-tone-aaa w-8 text-right shrink-0">{weight}</span>
                 </div>
               ))}
             </div>
-            <p className="text-xs text-[#aaa] mt-4">
+            <p className="text-xs text-tone-aaa mt-4">
               Completing L3 cleanly is generally considered the passing bar. The refactoring grade (10%) disproportionately
               impacts L4 success, since candidates who rewrite at L3 usually can&apos;t reach L4 at all.
             </p>
@@ -86,7 +86,7 @@ export default function ICFGuide() {
           <h2 className="text-2xl font-bold text-foreground tracking-tight mb-2">
             Companies and Platforms
           </h2>
-          <p className="text-sm text-[#ccc] leading-relaxed max-w-2xl mb-8">
+          <p className="text-sm text-tone-ccc leading-relaxed max-w-2xl mb-8">
             The 4-level project format appears across more contexts than most candidates expect. CodeSignal&apos;s
             ICF is the most standardized version, but the same structure shows up in live rounds, take-homes,
             and increasingly at onsite interviews in person.
@@ -95,32 +95,32 @@ export default function ICFGuide() {
           {/* Platform breakdown */}
           <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-3 mb-8">
             <div className="bg-surface-1 border border-border-subtle p-4">
-              <h3 className="text-xs font-mono text-[#aaa] mb-2 uppercase tracking-wide">CodeSignal ICF</h3>
-              <p className="text-sm text-[#ccc] leading-relaxed">
+              <h3 className="text-xs font-mono text-tone-aaa mb-2 uppercase tracking-wide">CodeSignal ICF</h3>
+              <p className="text-sm text-tone-ccc leading-relaxed">
                 Async, scored 200-600, portable between companies. The most structured version.
               </p>
-              <p className="text-xs text-[#aaa] mt-2">Anthropic, Ramp, Coinbase, Dropbox</p>
+              <p className="text-xs text-tone-aaa mt-2">Anthropic, Ramp, Coinbase, Dropbox</p>
             </div>
             <div className="bg-surface-1 border border-border-subtle p-4">
-              <h3 className="text-xs font-mono text-[#aaa] mb-2 uppercase tracking-wide">CoderPad Live</h3>
-              <p className="text-sm text-[#ccc] leading-relaxed">
+              <h3 className="text-xs font-mono text-tone-aaa mb-2 uppercase tracking-wide">CoderPad Live</h3>
+              <p className="text-sm text-tone-ccc leading-relaxed">
                 Same 4-level structure in live pair programming. Interviewer present, advances you manually.
               </p>
-              <p className="text-xs text-[#aaa] mt-2">No automatic test gates</p>
+              <p className="text-xs text-tone-aaa mt-2">No automatic test gates</p>
             </div>
             <div className="bg-surface-1 border border-border-subtle p-4">
-              <h3 className="text-xs font-mono text-[#aaa] mb-2 uppercase tracking-wide">Take-Home</h3>
-              <p className="text-sm text-[#ccc] leading-relaxed">
+              <h3 className="text-xs font-mono text-tone-aaa mb-2 uppercase tracking-wide">Take-Home</h3>
+              <p className="text-sm text-tone-ccc leading-relaxed">
                 Ad-hoc implementations by companies building their own version. Less standardized, same pattern.
               </p>
-              <p className="text-xs text-[#aaa] mt-2">Timer and gates vary by company</p>
+              <p className="text-xs text-tone-aaa mt-2">Timer and gates vary by company</p>
             </div>
             <div className="bg-surface-1 border border-border-subtle p-4">
-              <h3 className="text-xs font-mono text-[#aaa] mb-2 uppercase tracking-wide">Onsite</h3>
-              <p className="text-sm text-[#ccc] leading-relaxed">
+              <h3 className="text-xs font-mono text-tone-aaa mb-2 uppercase tracking-wide">Onsite</h3>
+              <p className="text-sm text-tone-ccc leading-relaxed">
                 In-person, interviewer-led. Increasingly common at final rounds. No timer, interviewer decides pacing.
               </p>
-              <p className="text-xs text-[#aaa] mt-2">Format spreading to onsite rounds</p>
+              <p className="text-xs text-tone-aaa mt-2">Format spreading to onsite rounds</p>
             </div>
           </div>
 
@@ -158,7 +158,7 @@ export default function ICFGuide() {
                 <span className="text-sm font-semibold text-foreground w-24 shrink-0">{company}</span>
                 <div className="min-w-0">
                   <span className="text-[10px] font-mono text-accent/70 bg-accent/10 border border-accent/15 px-1.5 py-0.5">{domain}</span>
-                  <p className="text-xs text-[#ccc] mt-1.5">{detail}</p>
+                  <p className="text-xs text-tone-ccc mt-1.5">{detail}</p>
                 </div>
               </div>
             ))}
@@ -166,15 +166,15 @@ export default function ICFGuide() {
 
           {/* Misconceptions */}
           <div className="bg-surface-1/60 border border-border-subtle p-4 mb-6">
-            <h3 className="text-xs font-mono text-[#aaa] mb-2 uppercase tracking-wide">Not the same format</h3>
-            <p className="text-sm text-[#ccc] leading-relaxed">
+            <h3 className="text-xs font-mono text-tone-aaa mb-2 uppercase tracking-wide">Not the same format</h3>
+            <p className="text-sm text-tone-ccc leading-relaxed">
               Not every CodeSignal assessment is this format. <span className="text-foreground font-medium">Databricks</span> uses
               CodeSignal GCA (3-4 separate algorithm problems). <span className="text-foreground font-medium">xAI</span> has
               a custom AI-benchmarked format. Being a CodeSignal customer does not mean they use the 4-level project format.
             </p>
           </div>
 
-          <p className="text-xs text-[#aaa]">
+          <p className="text-xs text-tone-aaa">
             Company data sourced from candidate reports, Blind, and CodeSignal customer stories.
             Cut scores are community-reported estimates, not official thresholds.
           </p>
@@ -191,7 +191,7 @@ export default function ICFGuide() {
           <h2 className="text-2xl font-bold text-foreground tracking-tight mb-2">
             Strategy & Best Practices
           </h2>
-          <p className="text-sm text-[#ccc] leading-relaxed max-w-2xl mb-10">
+          <p className="text-sm text-tone-ccc leading-relaxed max-w-2xl mb-10">
             This format rewards different skills than algorithmic interviews. I went through several of
             these during my job search and tracked what actually moved the needle. The timing and test
             specifics below are based on async assessments like CodeSignal — live interviews are looser,
@@ -204,7 +204,7 @@ export default function ICFGuide() {
               <span className="text-xs font-mono text-accent">01</span>
               Treat L1 and L2 as setup
             </h3>
-            <p className="text-sm text-[#ccc] leading-relaxed">
+            <p className="text-sm text-tone-ccc leading-relaxed">
               Don&apos;t over-engineer L1. A dict is usually fine. What matters at L1 is clean method
               signatures and clear ownership — put operations on the class of the actor that performs them,
               not wherever is convenient. That design discipline pays off at L3.{' '}
@@ -217,7 +217,7 @@ export default function ICFGuide() {
               right mental model. Move through L2 without gold-plating. The goal is to arrive at L3 with
               time remaining and a codebase you understand.
             </p>
-            <p className="text-sm text-[#999] leading-relaxed mt-3">
+            <p className="text-sm text-tone-999 leading-relaxed mt-3">
               On a 90-minute async assessment, rough targets: 10-15 minutes on L1, 20-25 on L2, 40+ for
               L3 and whatever L4 you can reach. You&apos;re{' '}
               <a href="https://www.teamblind.com/post/anthropic-code-signal-ylzu3o5u"
@@ -236,7 +236,7 @@ export default function ICFGuide() {
               <span className="text-xs font-mono text-accent">02</span>
               L3 is the actual interview
             </h3>
-            <p className="text-sm text-[#ccc] leading-relaxed">
+            <p className="text-sm text-tone-ccc leading-relaxed">
               L3 introduces a cross-cutting concern — timestamps, TTL, a new transactional dimension — that
               retroactively applies to everything you built in L1 and L2. This isn&apos;t &ldquo;add a new
               method.&rdquo; It&apos;s &ldquo;restructure your data model.&rdquo; The{' '}
@@ -248,7 +248,7 @@ export default function ICFGuide() {
               frames L3 well: the core skill is reading an ambiguous spec and testing hypotheses against a
               black-box evaluator. Reading carefully before writing anything is usually right.
             </p>
-            <p className="text-sm text-[#ccc] leading-relaxed mt-3">
+            <p className="text-sm text-tone-ccc leading-relaxed mt-3">
               The trap is bolting on the new requirement instead of refactoring. Copy-pasting L1 methods with
               a timestamp parameter added looks like it works, then falls apart on edge cases — and makes L4
               unreachable. The right move is to extract shared helpers: a single{' '}
@@ -261,7 +261,7 @@ export default function ICFGuide() {
               </a>{' '}
               covers the refactoring pattern well.
             </p>
-            <p className="text-sm text-[#999] leading-relaxed mt-3">
+            <p className="text-sm text-tone-999 leading-relaxed mt-3">
               On CodeSignal, refactoring is{' '}
               <a href="https://discover.codesignal.com/rs/659-AFH-023/images/Industry-Coding-Skills-Evaluation-Framework-CodeSignal-Skills-Evaluation-Lab-Short.pdf"
                 target="_blank" rel="noopener noreferrer"
@@ -282,14 +282,14 @@ export default function ICFGuide() {
               <span className="text-xs font-mono text-accent">03</span>
               Visible tests are a development tool, not the finish line
             </h3>
-            <p className="text-sm text-[#ccc] leading-relaxed">
+            <p className="text-sm text-tone-ccc leading-relaxed">
               On automated assessments, each level has visible tests (you see inputs and expected outputs)
               and hidden ones (pass/fail only on submit). Roughly 25% visible, 75% hidden on CodeSignal.
               Passing all visible tests doesn&apos;t mean you&apos;re done. Hidden tests target edge cases:
               duplicate keys, expired entries, empty result sets, sort tiebreakers, operations applied exactly
               at a boundary timestamp.
             </p>
-            <p className="text-sm text-[#999] leading-relaxed mt-3">
+            <p className="text-sm text-tone-999 leading-relaxed mt-3">
               Once visible tests pass, ask what the spec implies that they don&apos;t cover. Submit, see
               what breaks, fix from there. In live interviews there are no hidden tests — the interviewer
               watches you run code and decides when to move on. The edge case thinking still applies; you
@@ -306,7 +306,7 @@ export default function ICFGuide() {
           <h2 className="text-2xl font-bold text-foreground tracking-tight mb-2">
             External Resources
           </h2>
-          <p className="text-sm text-[#ccc] leading-relaxed max-w-2xl mb-8">
+          <p className="text-sm text-tone-ccc leading-relaxed max-w-2xl mb-8">
             Everything I found that&apos;s actually worth reading. Community knowledge on this format is
             scattered — most of it lives in Blind threads and one-off Medium posts from candidates who took
             the test once. The CodeSignal technical brief is the closest thing to an official spec.
@@ -314,7 +314,7 @@ export default function ICFGuide() {
 
           {/* Official */}
           <div className="mb-8">
-            <h3 className="text-xs font-mono text-[#aaa] mb-4 uppercase tracking-wide">Official Docs</h3>
+            <h3 className="text-xs font-mono text-tone-aaa mb-4 uppercase tracking-wide">Official Docs</h3>
             <div className="space-y-2">
               <ResourceLink
                 title="CodeSignal: Industry Coding Framework"
@@ -333,7 +333,7 @@ export default function ICFGuide() {
 
           {/* Practice */}
           <div className="mb-8">
-            <h3 className="text-xs font-mono text-[#aaa] mb-4 uppercase tracking-wide">Practice Problems</h3>
+            <h3 className="text-xs font-mono text-tone-aaa mb-4 uppercase tracking-wide">Practice Problems</h3>
             <div className="space-y-2">
               <ResourceLink
                 title="PaulLockett/CodeSignal_Practice_Industry_Coding_Framework"
@@ -352,7 +352,7 @@ export default function ICFGuide() {
 
           {/* Strategy */}
           <div className="mb-8">
-            <h3 className="text-xs font-mono text-[#aaa] mb-4 uppercase tracking-wide">Strategy Guides</h3>
+            <h3 className="text-xs font-mono text-tone-aaa mb-4 uppercase tracking-wide">Strategy Guides</h3>
             <div className="space-y-2">
               <ResourceLink
                 title="Cracking the CodeSignal Pre-Screen — Sabareesh Iyer"
@@ -383,7 +383,7 @@ export default function ICFGuide() {
 
           {/* Candidate experiences */}
           <div className="mb-8">
-            <h3 className="text-xs font-mono text-[#aaa] mb-4 uppercase tracking-wide">Candidate Experiences</h3>
+            <h3 className="text-xs font-mono text-tone-aaa mb-4 uppercase tracking-wide">Candidate Experiences</h3>
             <div className="space-y-2">
               <ResourceLink
                 title="My 2025 Anthropic SWE Interview Experience — Anqi Silvia"
@@ -396,7 +396,7 @@ export default function ICFGuide() {
 
           {/* Community */}
           <div>
-            <h3 className="text-xs font-mono text-[#aaa] mb-4 uppercase tracking-wide">Community Discussion</h3>
+            <h3 className="text-xs font-mono text-tone-aaa mb-4 uppercase tracking-wide">Community Discussion</h3>
             <div className="space-y-2">
               <ResourceLink
                 title="What kind of prep for CodeSignal ICF?"
@@ -442,11 +442,11 @@ function ResourceLink({ title, url, description, tag }: {
           <h4 className="text-sm font-medium text-foreground group-hover:text-accent transition-colors">
             {title}
           </h4>
-          <p className="text-xs text-[#ccc] mt-1 leading-relaxed">{description}</p>
+          <p className="text-xs text-tone-ccc mt-1 leading-relaxed">{description}</p>
         </div>
         <span className="text-[10px] font-mono text-accent/70 bg-accent/10 border border-accent/15 px-2 py-0.5 shrink-0">{tag}</span>
       </div>
-      <div className="text-[11px] font-mono text-[#aaa] mt-2 truncate group-hover:text-[#ccc] transition-colors">{url}</div>
+      <div className="text-[11px] font-mono text-tone-aaa mt-2 truncate group-hover:text-tone-ccc transition-colors">{url}</div>
     </a>
   );
 }

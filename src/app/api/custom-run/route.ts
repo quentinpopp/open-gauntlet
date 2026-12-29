@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { execute, getExtension } from '@/lib/executor';
+import { execute } from '@/lib/executor';
+import { extensionOf } from '@/lib/languages';
 import { getRun, saveCode, getRunDir } from '@/lib/runs';
 import { writeFile } from 'node:fs/promises';
 import path from 'node:path';
@@ -31,7 +32,7 @@ export async function POST(request: NextRequest) {
 
     // Write custom test file
     const runDir = getRunDir(runId);
-    const testFile = `custom_test.${getExtension(run.language)}`;
+    const testFile = `custom_test.${extensionOf(run.language)}`;
     await writeFile(path.join(runDir, testFile), testCode, 'utf-8');
 
     // Execute custom test

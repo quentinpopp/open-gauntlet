@@ -74,17 +74,17 @@ export default function StatsModal({ run, problem, onClose }: StatsModalProps) {
           {/* Header */}
           <div className="flex items-start justify-between mb-6">
             <div>
-              <div className="text-xs font-mono text-[#aaa] mb-1">{problem.title}</div>
+              <div className="text-xs font-mono text-tone-aaa mb-1">{problem.title}</div>
               <div className="flex items-baseline gap-3">
                 <span className={`text-5xl font-bold tabular-nums ${getScoreColor(levelsCompleted, totalLevels)}`}>
                   {levelsCompleted}/{totalLevels}
                 </span>
-                <span className="text-sm text-[#aaa] font-mono">levels completed</span>
+                <span className="text-sm text-tone-aaa font-mono">levels completed</span>
               </div>
             </div>
             <button
               onClick={onClose}
-              className="text-[#666] hover:text-foreground transition-colors p-1"
+              className="text-tone-666 hover:text-foreground transition-colors p-1"
             >
               <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                 <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
@@ -95,21 +95,21 @@ export default function StatsModal({ run, problem, onClose }: StatsModalProps) {
           {/* Summary stats */}
           <div className="flex flex-wrap gap-6 text-sm font-mono mb-6">
             <div>
-              <span className="text-[#aaa]">Time </span>
-              <span className="text-[#ccc]">{formatTime(timeUsed)}</span>
-              <span className="text-[#666]"> / {formatTime(run.timeLimit)}</span>
-              <span className="text-[#aaa] ml-1">({timePercent}%)</span>
+              <span className="text-tone-aaa">Time </span>
+              <span className="text-tone-ccc">{formatTime(timeUsed)}</span>
+              <span className="text-tone-666"> / {formatTime(run.timeLimit)}</span>
+              <span className="text-tone-aaa ml-1">({timePercent}%)</span>
             </div>
             <div>
-              <span className="text-[#aaa]">Tests </span>
-              <span className="text-[#ccc]">{totalVisiblePassed + totalHiddenPassed}/{totalVisibleTests + totalHiddenTests}</span>
+              <span className="text-tone-aaa">Tests </span>
+              <span className="text-tone-ccc">{totalVisiblePassed + totalHiddenPassed}/{totalVisibleTests + totalHiddenTests}</span>
             </div>
             <div>
-              <span className="text-[#aaa]">Submissions </span>
-              <span className="text-[#ccc]">{totalSubmissions}</span>
+              <span className="text-tone-aaa">Submissions </span>
+              <span className="text-tone-ccc">{totalSubmissions}</span>
             </div>
             <div>
-              <span className={run.status === 'finished' ? 'text-success' : run.status === 'expired' ? 'text-warning' : 'text-[#aaa]'}>
+              <span className={run.status === 'finished' ? 'text-success' : run.status === 'expired' ? 'text-warning' : 'text-tone-aaa'}>
                 {run.status}
               </span>
             </div>
@@ -137,12 +137,12 @@ export default function StatsModal({ run, problem, onClose }: StatsModalProps) {
                 >
                   <div className="flex items-center justify-between mb-1">
                     <div className="flex items-center gap-2">
-                      <span className="text-[10px] font-mono text-[#aaa]">L{level.level}</span>
+                      <span className="text-[10px] font-mono text-tone-aaa">L{level.level}</span>
                       <span className="text-sm font-medium text-foreground">{level.title}</span>
                     </div>
                     <div className="flex items-center gap-3">
                       {timeAtCompletion && (
-                        <span className="text-xs font-mono text-[#aaa]">
+                        <span className="text-xs font-mono text-tone-aaa">
                           {formatTime(timeAtCompletion)}
                         </span>
                       )}
@@ -155,21 +155,21 @@ export default function StatsModal({ run, problem, onClose }: StatsModalProps) {
                           attempted
                         </span>
                       ) : (
-                        <span className="text-[10px] font-mono text-[#aaa] bg-surface-2 border border-border-subtle px-1.5 py-0.5">
+                        <span className="text-[10px] font-mono text-tone-aaa bg-surface-2 border border-border-subtle px-1.5 py-0.5">
                           not reached
                         </span>
                       )}
                     </div>
                   </div>
                   {levelScore && levelScore.submissions > 0 && (
-                    <div className="flex gap-4 text-xs text-[#ccc] mt-1 font-mono">
+                    <div className="flex gap-4 text-xs text-tone-ccc mt-1 font-mono">
                       <span>
                         {levelScore.submissions} submission{levelScore.submissions !== 1 ? 's' : ''}
                       </span>
-                      <span className="text-[#aaa]">
+                      <span className="text-tone-aaa">
                         visible: {levelScore.visiblePassed}/{levelScore.visibleTotal}
                       </span>
-                      <span className="text-[#aaa]">
+                      <span className="text-tone-aaa">
                         hidden: {levelScore.hiddenPassed}/{levelScore.hiddenTotal}
                       </span>
                     </div>

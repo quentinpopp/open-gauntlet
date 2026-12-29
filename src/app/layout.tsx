@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { Plus_Jakarta_Sans, JetBrains_Mono } from 'next/font/google';
+import { THEME_SCRIPT } from '@/lib/theme-script';
 import './globals.css';
 
 const plusJakarta = Plus_Jakarta_Sans({
@@ -43,7 +44,11 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className={`${plusJakarta.variable} ${jetbrainsMono.variable} dark h-full`}>
+    <html lang="en" className={`${plusJakarta.variable} ${jetbrainsMono.variable} h-full`} suppressHydrationWarning>
+      <head>
+        {/* Before the first paint, so that the light theme doesn't flash dark */}
+        <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
+      </head>
       <body className="min-h-full bg-background text-foreground antialiased">
         {children}
       </body>

@@ -1,0 +1,81 @@
+import java.util.*;
+
+class LoadBalancer {
+    private static class Server {
+        final int capacity;
+        int load;
+        int handled;
+
+        Server(int capacity) {
+            this.capacity = capacity;
+        }
+
+        Server copy() {
+            Server server = new Server(capacity);
+            server.load = load;
+            server.handled = handled;
+            return server;
+        }
+    }
+
+    private record Slot(int load, String id) {}
+
+    private record Request(String serverId, Integer expiry) {}
+
+    private Map<String, Server> servers = new HashMap<>();
+    private Map<String, Request> active = new HashMap<>();
+    // Servers with free capacity, least loaded first
+    private final TreeSet<Slot> free = new TreeSet<>(
+        Comparator.comparingInt(Slot::load).thenComparing(Slot::id));
+
+    private void offer(String id) {
+        Server server = servers.get(id);
+        if (server.load < server.capacity) free.add(new Slot(server.load, id));
+    }
+
+    private void changeLoad(String id, int delta) {
+        Server server = servers.get(id);
+        free.remove(new Slot(server.load, id));
+        server.load += delta;
+        offer(id);
+    }
+
+    private Server server(String id) {
+        Server server = servers.get(id);
+        if (server == null) throw new IllegalStateException("unknown server");
+        return server;
+    }
+
+    private String assign(String requestId, Integer expiry) {
+        if (active.containsKey(requestId)) throw new IllegalStateException("already active");
+        if (free.isEmpty()) return null;
+        String id = free.first().id();
+        changeLoad(id, 1);
+        servers.get(id).handled++;
+        active.put(requestId, new Request(id, expiry));
+        return id;
+    }
+
+    public void addServer(String serverId, int capacity) {
+        if (servers.containsKey(serverId)) throw new IllegalStateException("server exists");
+        servers.put(serverId, new Server(capacity));
+        offer(serverId);
+    }
+
+    public void removeServer(String serverId) {
+        Server server = server(serverId);
+        free.remove(new Slot(server.load, serverId));
+        servers.remove(serverId);
+        active.values().removeIf(request -> request.serverId().equals(serverId));
+    }
+
+    public String route(String requestId) {
+        return assign(requestId, null);
+    }
+
+    public void complete(String requestId) {
+        Request request = active.remove(requestId);
+        if (request == null) throw new IllegalStateException("not active");
+        changeLoad(request.serverId(), -1);
+    }
+}

@@ -1,10 +1,11 @@
 import { NextRequest, NextResponse } from 'next/server';
 import type { ValidateResponse, TestResult } from '@/types';
-import { execute, getExtension } from '@/lib/executor';
+import { execute } from '@/lib/executor';
+import { extensionOf } from '@/lib/languages';
 import { getRun, updateRun, saveCode, writeHarness, getRunDir, saveSubmission, countLevelSubmissions } from '@/lib/runs';
 import type { SubmissionRecord } from '@/lib/runs';
 import { getProblemById } from '@/lib/problems';
-import { explainFailure, generateHarness, parseHarnessOutput } from '@/lib/harness';
+import { explainFailure, generateHarness, parseHarnessOutput, userOutput } from '@/lib/harness';
 
 export async function POST(request: NextRequest) {
   let body: { runId: string; code: string; level: number };
@@ -48,16 +49,15 @@ export async function POST(request: NextRequest) {
   try {
     // Write code and harness to disk
     await saveCode(runId, code, run.language);
-    const harnessContent = generateHarness(run.language, problem.className, allTests);
+    const harnessContent = generateHarness(run.language, problem.className, allTests, code);
     await writeHarness(runId, harnessContent, run.language);
 
     // Execute harness (which imports solution)
-    const ext = getExtension(run.language);
+    const ext = extensionOf(run.language);
     const result = await execute(run.language, `harness.${ext}`, getRunDir(runId));
 
     // Extract user stdout (before harness marker)
-    const markerIdx = result.stdout.indexOf('__HARNESS_RESULT__');
-    const userStdout = markerIdx >= 0 ? result.stdout.slice(0, markerIdx) : result.stdout;
+    const userStdout = userOutput(result.stdout);
 
     const harnessResults = parseHarnessOutput(result.stdout, run.language, allTests);
 

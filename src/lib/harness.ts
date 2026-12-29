@@ -1,5 +1,10 @@
 import type { TestCase } from '@/types';
-import { generateKotlinHarness, evaluateKotlinResults } from './kotlin-harness';
+import { evaluateResults } from './harnesses/evaluate';
+import { generateGoHarness } from './harnesses/go';
+import { generateJavaHarness } from './harnesses/java';
+import { generateKotlinHarness } from './harnesses/kotlin';
+import { generateRustHarness } from './harnesses/rust';
+import { generateTypeScriptHarness } from './harnesses/typescript';
 
 /**
  * Generate a Python test harness that imports the user's solution class,
@@ -13,8 +18,7 @@ import { generateKotlinHarness, evaluateKotlinResults } from './kotlin-harness';
  */
 export function generatePythonHarness(
   className: string,
-  testCases: TestCase[],
-  includeHidden: boolean = false
+  testCases: TestCase[]
 ): string {
   const serializedTests = JSON.stringify(
     testCases.map((tc, i) => ({
@@ -22,7 +26,7 @@ export function generatePythonHarness(
       operations: tc.operations,
       expected: tc.expected,
       code: tc.code?.python,
-      hidden: includeHidden ? false : false,
+      hidden: false,
       index: i,
     }))
   );
@@ -164,124 +168,33 @@ print(json.dumps(results))
 `;
 }
 
+const GENERATORS: Record<string, (className: string, testCases: TestCase[], solution: string) => string> = {
+  python: generatePythonHarness,
+  kotlin: generateKotlinHarness,
+  java: generateJavaHarness,
+  typescript: generateTypeScriptHarness,
+  go: generateGoHarness,
+  rust: generateRustHarness,
+};
+
+/** The Rust harness reads the solution's signatures; the others ignore it. */
+export function generateHarness(language: string, className: string, testCases: TestCase[], solution: string): string {
+  if (!Object.hasOwn(GENERATORS, language)) throw new Error(`Unsupported language: ${language}`);
+  return GENERATORS[language](className, testCases, solution);
+}
+
+/** Separates the output of the tests in harnesses that can't capture stdout themselves. */
+const TEST_MARKER = '__HARNESS_TEST__';
+
 /**
- * Generate a JavaScript test harness that imports the user's solution class,
- * replays operations from test cases, and outputs JSON results.
- *
- * Same marker pattern as the Python harness.
+ * What the solution printed outside of the individual test results. If the harness
+ * stopped early, this is everything it printed.
  */
-export function generateJavaScriptHarness(
-  className: string,
-  testCases: TestCase[],
-  includeHidden: boolean = false
-): string {
-  const serializedTests = JSON.stringify(
-    testCases.map((tc, i) => ({
-      name: tc.name,
-      operations: tc.operations,
-      expected: tc.expected,
-      hidden: includeHidden ? false : false,
-      index: i,
-    }))
-  );
-
-  const b64 = Buffer.from(serializedTests).toString('base64');
-
-  return `const { ${className} } = require('./solution');
-
-const testCases = JSON.parse(Buffer.from("${b64}", "base64").toString("utf-8"));
-
-function toString(val) {
-  if (val === null || val === undefined) return "";
-  if (typeof val === "boolean") return val ? "True" : "False";
-  if (Array.isArray(val)) {
-    const inner = val.map(v => {
-      if (typeof v === "string") return "'" + v + "'";
-      if (typeof v === "boolean") return v ? "True" : "False";
-      if (v === null || v === undefined) return "None";
-      if (typeof v === "object") return dictToString(v);
-      return String(v);
-    }).join(", ");
-    return "[" + inner + "]";
-  }
-  if (typeof val === "object") return dictToString(val);
-  return String(val);
-}
-
-function dictToString(obj) {
-  const entries = Object.entries(obj).map(([k, v]) => {
-    const key = "'" + k + "'";
-    let val;
-    if (typeof v === "string") val = "'" + v + "'";
-    else if (typeof v === "boolean") val = v ? "True" : "False";
-    else if (v === null || v === undefined) val = "None";
-    else if (Array.isArray(v)) val = toString(v);
-    else if (typeof v === "object") val = dictToString(v);
-    else val = String(v);
-    return key + ": " + val;
-  }).join(", ");
-  return "{" + entries + "}";
-}
-
-const results = [];
-
-for (const tc of testCases) {
-  try {
-    const actuals = [];
-    let instance = null;
-    for (const op of tc.operations) {
-      const methodName = op[0];
-      const args = op.slice(1);
-      if (methodName === "init") {
-        instance = new ${className}(...args);
-        actuals.push("");
-      } else {
-        const ret = instance[methodName](...args);
-        if (ret === null || ret === undefined) {
-          actuals.push("");
-        } else {
-          actuals.push(toString(ret));
-        }
-      }
-    }
-
-    const expected = tc.expected;
-    let allPassed = true;
-    for (let j = 0; j < expected.length; j++) {
-      if (j < actuals.length) {
-        if (expected[j] !== actuals[j]) allPassed = false;
-      } else {
-        allPassed = false;
-      }
-    }
-
-    results.push({
-      name: tc.name,
-      passed: allPassed,
-      expected: JSON.stringify(expected),
-      actual: JSON.stringify(actuals),
-      index: tc.index,
-    });
-  } catch (e) {
-    results.push({
-      name: tc.name,
-      passed: false,
-      expected: JSON.stringify(tc.expected),
-      actual: JSON.stringify(["Error: " + (e instanceof Error ? e.message : String(e))]),
-      index: tc.index,
-    });
-  }
-}
-
-console.log("__HARNESS_RESULT__");
-console.log(JSON.stringify(results));
-`;
-}
-
-export function generateHarness(language: string, className: string, testCases: TestCase[]): string {
-  if (language === 'python') return generatePythonHarness(className, testCases);
-  if (language === 'kotlin') return generateKotlinHarness(className, testCases);
-  throw new Error(`Unsupported language: ${language}`);
+export function userOutput(stdout: string): string {
+  const end = stdout.indexOf('__HARNESS_RESULT__');
+  // Output after a test marker belongs to that test and is shown with its result
+  if (end >= 0) return stdout.slice(0, end).split(new RegExp(`\\r?\\n${TEST_MARKER}\\r?\\n`))[0];
+  return stdout.replace(/(\r?\n)?__HARNESS_TEST__\r?\n/g, '');
 }
 
 /** Message for a run that produced no test results. */
@@ -295,7 +208,7 @@ export function explainFailure(
       'Look for code that is too slow for the input size, an endless loop or a deadlock.';
   }
   // Tests written as code are compiled together with the solution and call it directly
-  if (language === 'kotlin' && testCases.some((tc) => tc.code) && result.stderr.includes('harness.kt')) {
+  if (language !== 'python' && testCases.some((tc) => tc.code) && /harness\.(kt|java|go|rs)/.test(result.stderr)) {
     return 'The tests do not compile against your solution. All methods of this level must exist ' +
       'with the names and types shown in the starter code.\n\n' + result.stderr;
   }
@@ -325,7 +238,12 @@ export function parseHarnessOutput(stdout: string, language: string, testCases: 
   const jsonStr = stdout.slice(markerIdx + marker.length).trim();
   try {
     const parsed = JSON.parse(jsonStr);
-    return language === 'kotlin' ? evaluateKotlinResults(parsed, testCases) : parsed;
+    if (language === 'python') return parsed;
+    if (language === 'rust') {
+      const outputs = stdout.slice(0, markerIdx).split(new RegExp(`\\r?\\n${TEST_MARKER}\\r?\\n`)).slice(1);
+      parsed.forEach((r: { stdout: string }, i: number) => (r.stdout = outputs[i] ?? ''));
+    }
+    return evaluateResults(parsed, testCases, language === 'go');
   } catch {
     return null;
   }

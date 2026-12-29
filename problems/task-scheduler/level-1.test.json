@@ -4,21 +4,33 @@
       "name": "Schedule and process",
       "code": {
         "python": "s = Scheduler()\ns.schedule(\"a\", 10)\nself.assertEqual(s.process_due(10), [\"a\"])",
-        "kotlin": "val s = Scheduler()\ns.schedule(\"a\", 10)\nassertEquals(listOf(\"a\"), s.processDue(10))"
+        "kotlin": "val s = Scheduler()\ns.schedule(\"a\", 10)\nassertEquals(listOf(\"a\"), s.processDue(10))",
+        "java": "var s = new Scheduler();\ns.schedule(\"a\", 10);\nassertEquals(List.of(\"a\"), s.processDue(10));",
+        "typescript": "const s = new Scheduler();\ns.schedule(\"a\", 10);\nassertEquals([\"a\"], s.processDue(10));",
+        "go": "s := NewScheduler()\ns.Schedule(\"a\", 10)\nassertEquals([]string{\"a\"}, s.ProcessDue(10))",
+        "rust": "let mut s = Scheduler::new();\ns.schedule(\"a\", 10);\nassert_same!(vec![\"a\"], s.process_due(10));"
       }
     },
     {
       "name": "Nothing due yet",
       "code": {
         "python": "s = Scheduler()\ns.schedule(\"a\", 100)\nself.assertEqual(s.process_due(50), [])",
-        "kotlin": "val s = Scheduler()\ns.schedule(\"a\", 100)\nassertEquals(emptyList<String>(), s.processDue(50))"
+        "kotlin": "val s = Scheduler()\ns.schedule(\"a\", 100)\nassertEquals(emptyList<String>(), s.processDue(50))",
+        "java": "var s = new Scheduler();\ns.schedule(\"a\", 100);\nassertEquals(List.of(), s.processDue(50));",
+        "typescript": "const s = new Scheduler();\ns.schedule(\"a\", 100);\nassertEquals([], s.processDue(50));",
+        "go": "s := NewScheduler()\ns.Schedule(\"a\", 100)\nassertEquals([]string{}, s.ProcessDue(50))",
+        "rust": "let mut s = Scheduler::new();\ns.schedule(\"a\", 100);\nassert_same!(Vec::<String>::new(), s.process_due(50));"
       }
     },
     {
       "name": "Process removes tasks",
       "code": {
         "python": "s = Scheduler()\ns.schedule(\"a\", 10)\ns.process_due(10)\nself.assertEqual(s.process_due(10), [])",
-        "kotlin": "val s = Scheduler()\ns.schedule(\"a\", 10)\ns.processDue(10)\nassertEquals(emptyList<String>(), s.processDue(10))"
+        "kotlin": "val s = Scheduler()\ns.schedule(\"a\", 10)\ns.processDue(10)\nassertEquals(emptyList<String>(), s.processDue(10))",
+        "java": "var s = new Scheduler();\ns.schedule(\"a\", 10);\ns.processDue(10);\nassertEquals(List.of(), s.processDue(10));",
+        "typescript": "const s = new Scheduler();\ns.schedule(\"a\", 10);\ns.processDue(10);\nassertEquals([], s.processDue(10));",
+        "go": "s := NewScheduler()\ns.Schedule(\"a\", 10)\ns.ProcessDue(10)\nassertEquals([]string{}, s.ProcessDue(10))",
+        "rust": "let mut s = Scheduler::new();\ns.schedule(\"a\", 10);\ns.process_due(10);\nassert_same!(Vec::<String>::new(), s.process_due(10));"
       }
     }
   ],
@@ -27,28 +39,44 @@
       "name": "Deadline order",
       "code": {
         "python": "s = Scheduler()\ns.schedule(\"late\", 30)\ns.schedule(\"early\", 10)\ns.schedule(\"mid\", 20)\nself.assertEqual(s.process_due(100), [\"early\", \"mid\", \"late\"])",
-        "kotlin": "val s = Scheduler()\ns.schedule(\"late\", 30)\ns.schedule(\"early\", 10)\ns.schedule(\"mid\", 20)\nassertEquals(listOf(\"early\", \"mid\", \"late\"), s.processDue(100))"
+        "kotlin": "val s = Scheduler()\ns.schedule(\"late\", 30)\ns.schedule(\"early\", 10)\ns.schedule(\"mid\", 20)\nassertEquals(listOf(\"early\", \"mid\", \"late\"), s.processDue(100))",
+        "java": "var s = new Scheduler();\ns.schedule(\"late\", 30);\ns.schedule(\"early\", 10);\ns.schedule(\"mid\", 20);\nassertEquals(List.of(\"early\", \"mid\", \"late\"), s.processDue(100));",
+        "typescript": "const s = new Scheduler();\ns.schedule(\"late\", 30);\ns.schedule(\"early\", 10);\ns.schedule(\"mid\", 20);\nassertEquals([\"early\", \"mid\", \"late\"], s.processDue(100));",
+        "go": "s := NewScheduler()\ns.Schedule(\"late\", 30)\ns.Schedule(\"early\", 10)\ns.Schedule(\"mid\", 20)\nassertEquals([]string{\"early\", \"mid\", \"late\"}, s.ProcessDue(100))",
+        "rust": "let mut s = Scheduler::new();\ns.schedule(\"late\", 30);\ns.schedule(\"early\", 10);\ns.schedule(\"mid\", 20);\nassert_same!(vec![\"early\", \"mid\", \"late\"], s.process_due(100));"
       }
     },
     {
       "name": "Tiebreak alphabetical",
       "code": {
         "python": "s = Scheduler()\ns.schedule(\"c\", 10)\ns.schedule(\"a\", 10)\ns.schedule(\"b\", 10)\nself.assertEqual(s.process_due(10), [\"a\", \"b\", \"c\"])",
-        "kotlin": "val s = Scheduler()\ns.schedule(\"c\", 10)\ns.schedule(\"a\", 10)\ns.schedule(\"b\", 10)\nassertEquals(listOf(\"a\", \"b\", \"c\"), s.processDue(10))"
+        "kotlin": "val s = Scheduler()\ns.schedule(\"c\", 10)\ns.schedule(\"a\", 10)\ns.schedule(\"b\", 10)\nassertEquals(listOf(\"a\", \"b\", \"c\"), s.processDue(10))",
+        "java": "var s = new Scheduler();\ns.schedule(\"c\", 10);\ns.schedule(\"a\", 10);\ns.schedule(\"b\", 10);\nassertEquals(List.of(\"a\", \"b\", \"c\"), s.processDue(10));",
+        "typescript": "const s = new Scheduler();\ns.schedule(\"c\", 10);\ns.schedule(\"a\", 10);\ns.schedule(\"b\", 10);\nassertEquals([\"a\", \"b\", \"c\"], s.processDue(10));",
+        "go": "s := NewScheduler()\ns.Schedule(\"c\", 10)\ns.Schedule(\"a\", 10)\ns.Schedule(\"b\", 10)\nassertEquals([]string{\"a\", \"b\", \"c\"}, s.ProcessDue(10))",
+        "rust": "let mut s = Scheduler::new();\ns.schedule(\"c\", 10);\ns.schedule(\"a\", 10);\ns.schedule(\"b\", 10);\nassert_same!(vec![\"a\", \"b\", \"c\"], s.process_due(10));"
       }
     },
     {
       "name": "Duplicate raises",
       "code": {
         "python": "s = Scheduler()\ns.schedule(\"a\", 10)\nwith self.assertRaises(RuntimeError):\n    s.schedule(\"a\", 20)",
-        "kotlin": "val s = Scheduler()\ns.schedule(\"a\", 10)\nassertRaises { s.schedule(\"a\", 20) }"
+        "kotlin": "val s = Scheduler()\ns.schedule(\"a\", 10)\nassertRaises { s.schedule(\"a\", 20) }",
+        "java": "var s = new Scheduler();\ns.schedule(\"a\", 10);\nassertRaises(() -> s.schedule(\"a\", 20));",
+        "typescript": "const s = new Scheduler();\ns.schedule(\"a\", 10);\nassertRaises(() => s.schedule(\"a\", 20));",
+        "go": "s := NewScheduler()\ns.Schedule(\"a\", 10)\nassertRaises(func() { s.Schedule(\"a\", 20) })",
+        "rust": "let mut s = Scheduler::new();\ns.schedule(\"a\", 10);\nassert_raises!(s.schedule(\"a\", 20));"
       }
     },
     {
       "name": "Pending count",
       "code": {
         "python": "s = Scheduler()\nself.assertEqual(s.pending_count(), 0)\ns.schedule(\"a\", 10)\ns.schedule(\"b\", 20)\nself.assertEqual(s.pending_count(), 2)\ns.process_due(10)\nself.assertEqual(s.pending_count(), 1)",
-        "kotlin": "val s = Scheduler()\nassertEquals(0, s.pendingCount())\ns.schedule(\"a\", 10)\ns.schedule(\"b\", 20)\nassertEquals(2, s.pendingCount())\ns.processDue(10)\nassertEquals(1, s.pendingCount())"
+        "kotlin": "val s = Scheduler()\nassertEquals(0, s.pendingCount())\ns.schedule(\"a\", 10)\ns.schedule(\"b\", 20)\nassertEquals(2, s.pendingCount())\ns.processDue(10)\nassertEquals(1, s.pendingCount())",
+        "java": "var s = new Scheduler();\nassertEquals(0, s.pendingCount());\ns.schedule(\"a\", 10);\ns.schedule(\"b\", 20);\nassertEquals(2, s.pendingCount());\ns.processDue(10);\nassertEquals(1, s.pendingCount());",
+        "typescript": "const s = new Scheduler();\nassertEquals(0, s.pendingCount());\ns.schedule(\"a\", 10);\ns.schedule(\"b\", 20);\nassertEquals(2, s.pendingCount());\ns.processDue(10);\nassertEquals(1, s.pendingCount());",
+        "go": "s := NewScheduler()\nassertEquals(0, s.PendingCount())\ns.Schedule(\"a\", 10)\ns.Schedule(\"b\", 20)\nassertEquals(2, s.PendingCount())\ns.ProcessDue(10)\nassertEquals(1, s.PendingCount())",
+        "rust": "let mut s = Scheduler::new();\nassert_same!(0, s.pending_count());\ns.schedule(\"a\", 10);\ns.schedule(\"b\", 20);\nassert_same!(2, s.pending_count());\ns.process_due(10);\nassert_same!(1, s.pending_count());"
       }
     }
   ]

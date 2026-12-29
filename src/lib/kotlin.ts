@@ -10,7 +10,7 @@ const execFileAsync = promisify(execFile);
 // The first compile after a reboot can be slow, so it gets its own, generous limit.
 const COMPILE_TIMEOUT_MS = 120_000;
 
-function findJava(): string {
+export function findJava(): string {
   const exe = process.platform === 'win32' ? 'java.exe' : 'java';
   const javaHome = process.env.JAVA_HOME;
   if (javaHome && existsSync(path.join(javaHome, 'bin', exe))) {

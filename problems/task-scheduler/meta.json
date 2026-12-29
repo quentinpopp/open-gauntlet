@@ -8,8 +8,7 @@
   ],
   "time_limit_minutes": 90,
   "languages": [
-    "python",
-    "kotlin"
+    "python", "kotlin", "java", "typescript", "go", "rust"
   ],
   "class_name": "Scheduler"
 }

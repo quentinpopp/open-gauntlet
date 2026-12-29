@@ -2,7 +2,7 @@ import * as fs from 'node:fs/promises';
 import * as path from 'node:path';
 import * as os from 'node:os';
 import * as crypto from 'node:crypto';
-import { getExtension } from './executor';
+import { extensionOf } from './languages';
 
 // All user data lives here
 const DATA_DIR = path.join(os.homedir(), '.open-gauntlet');
@@ -164,7 +164,7 @@ export async function listRuns(problemId?: string): Promise<RunMeta[]> {
  * Write the user's code to the solution file in the run directory.
  */
 export async function saveCode(runId: string, code: string, language: string): Promise<void> {
-  const ext = getExtension(language);
+  const ext = extensionOf(language);
   const filePath = path.join(runDir(runId), `solution.${ext}`);
   await fs.writeFile(filePath, code, 'utf-8');
 }
@@ -173,7 +173,7 @@ export async function saveCode(runId: string, code: string, language: string): P
  * Read the user's code from the solution file.
  */
 export async function readCode(runId: string, language: string): Promise<string | null> {
-  const ext = getExtension(language);
+  const ext = extensionOf(language);
   const filePath = path.join(runDir(runId), `solution.${ext}`);
   try {
     return await fs.readFile(filePath, 'utf-8');
@@ -186,7 +186,7 @@ export async function readCode(runId: string, language: string): Promise<string 
  * Write a harness file to the run directory.
  */
 export async function writeHarness(runId: string, content: string, language: string): Promise<string> {
-  const ext = getExtension(language);
+  const ext = extensionOf(language);
   const fileName = `harness.${ext}`;
   const filePath = path.join(runDir(runId), fileName);
   await fs.writeFile(filePath, content, 'utf-8');
@@ -241,7 +241,7 @@ export async function deleteRun(runId: string): Promise<void> {
  * Get the solution file path for execution.
  */
 export function getSolutionPath(runId: string, language: string): string {
-  const ext = getExtension(language);
+  const ext = extensionOf(language);
   return path.join(runDir(runId), `solution.${ext}`);
 }
 

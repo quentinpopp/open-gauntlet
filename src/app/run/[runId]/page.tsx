@@ -1,10 +1,12 @@
 'use client';
 
+import { extensionOf } from '@/lib/languages';
 import { useEffect, useState, useRef, useCallback, use } from 'react';
 import { Group, Panel, Separator } from 'react-resizable-panels';
 import { useSession } from '@/hooks/useSession';
 import type { Problem } from '@/types';
 import Timer from '@/components/Timer';
+import ThemeToggle from '@/components/ThemeToggle';
 import Editor from '@/components/Editor';
 import IconSidebar from '@/components/IconSidebar';
 import DescriptionPanel from '@/components/DescriptionPanel';
@@ -281,7 +283,7 @@ export default function RunPage({
 
   if (loading) {
     return (
-      <div className="h-screen flex items-center justify-center text-[#aaa]">
+      <div className="h-screen flex items-center justify-center text-tone-aaa">
         <div className="flex items-center gap-3">
           <div className="w-4 h-4 border-2 border-accent border-t-transparent rounded-full animate-spin" />
           <span className="text-sm font-mono">Loading...</span>
@@ -292,7 +294,7 @@ export default function RunPage({
 
   if (error || !problem || !session) {
     return (
-      <div className="h-screen flex flex-col items-center justify-center text-[#aaa] gap-4">
+      <div className="h-screen flex flex-col items-center justify-center text-tone-aaa gap-4">
         <span className="text-sm font-mono">{error || 'Session not found'}</span>
         <a href="/" className="text-xs text-accent hover:underline">Back to problems</a>
       </div>
@@ -313,6 +315,7 @@ export default function RunPage({
           {problem.title} - Level {session.currentLevel} of {problem.levels.length}
         </span>
         <div className="flex-1" />
+        <ThemeToggle />
         {reviewMode ? (
           <span className="text-xs font-mono text-foreground-secondary">review</span>
         ) : (
@@ -406,7 +409,7 @@ export default function RunPage({
               <div className="h-full flex flex-col bg-surface-1">
                 <div className="h-8 border-b border-border flex items-center px-3 shrink-0 bg-surface-0">
                   <span className="text-xs font-mono text-foreground-secondary">
-                    solution.{session.language === 'python' ? 'py' : session.language === 'javascript' ? 'js' : session.language === 'kotlin' ? 'kt' : session.language}
+                    solution.{extensionOf(session.language)}
                   </span>
                 </div>
                 <div className="flex-1">
