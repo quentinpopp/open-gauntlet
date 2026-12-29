@@ -239,20 +239,30 @@ export default function TestPanel({
             )}
           </button>
         ) : (
-          <button
-            onClick={runCustom}
-            disabled={isRunningCustom}
-            className="px-3 py-1 text-xs font-medium text-accent hover:text-accent-hover disabled:opacity-40 disabled:cursor-not-allowed transition-colors flex items-center gap-1.5"
-          >
-            {isRunningCustom ? (
-              <>
-                <div className="w-3 h-3 border-2 border-accent border-t-transparent rounded-full animate-spin" />
-                Running
-              </>
-            ) : (
-              'Run Custom'
+          <div className="flex items-center">
+            {!customCode.trim() && (
+              <button
+                onClick={() => setCustomCode(customTemplate)}
+                className="px-3 py-1 text-xs text-tone-aaa hover:text-foreground transition-colors"
+              >
+                Restore template
+              </button>
             )}
-          </button>
+            <button
+              onClick={runCustom}
+              disabled={isRunningCustom}
+              className="px-3 py-1 text-xs font-medium text-accent hover:text-accent-hover disabled:opacity-40 disabled:cursor-not-allowed transition-colors flex items-center gap-1.5"
+            >
+              {isRunningCustom ? (
+                <>
+                  <div className="w-3 h-3 border-2 border-accent border-t-transparent rounded-full animate-spin" />
+                  Running
+                </>
+              ) : (
+                'Run Custom'
+              )}
+            </button>
+          </div>
         )}
       </div>
 

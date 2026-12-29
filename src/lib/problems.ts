@@ -80,20 +80,31 @@ function summaryOf(markdown: string): string {
   return lines.slice(heading + 1).map((l) => l.trim()).find((l) => l && !l.startsWith('#')) ?? '';
 }
 
-/** Method name -> parameter names, from the most complete Python reference solution. */
+/** Method name -> parameter names, from the Python reference solutions of all levels. */
 function pythonMethods(problem: Problem): Map<string, string[]> {
-  const solution = getSolutionCode(problem.id, problem.levels.length, 'python') ?? '';
+  // A later level's solution may have dropped a method that an earlier level asks for
+  const solutions = problem.levels.map((l) => getSolutionCode(problem.id, l.level, 'python') ?? '');
   return new Map(
-    Array.from(solution.matchAll(/^\s+def ([a-z]\w*)\(self\b,?\s*([^)]*)\)/gm), (m) => [
+    Array.from(solutions.join('\n').matchAll(/^\s+def ([a-z]\w*)\(self\b,?\s*([^)]*)\)/gm), (m) => [
       m[1],
       m[2].split(',').map((p) => p.split(/[=:]/)[0].trim()).filter(Boolean),
     ])
   );
 }
 
+/** Keys of the maps the specs show, such as "total_handled": the tests expect them as written. */
+function dataKeys(problem: Problem, methods: Map<string, string[]>): Set<string> {
+  const text = problem.levels.map((l) => l.description).join('\n');
+  const parameters = new Set(Array.from(methods.values()).flat());
+  return new Set(
+    Array.from(text.matchAll(/"(\w+)"\s*:/g), (m) => m[1]).filter((key) => !parameters.has(key))
+  );
+}
+
 /** Add the level descriptions rewritten for each language of the problem. */
 export function localizeProblem(problem: Problem): Problem {
   const methods = pythonMethods(problem);
+  const keys = dataKeys(problem, methods);
   return {
     ...problem,
     levels: problem.levels.map((level) => {
@@ -103,6 +114,7 @@ export function localizeProblem(problem: Problem): Problem {
         const description = localizeMarkdown(level.description, language, {
           className: problem.className,
           methods,
+          keys,
           solution,
         });
         localized[language] = { description, summary: summaryOf(description) };

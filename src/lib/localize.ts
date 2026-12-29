@@ -11,6 +11,8 @@ export interface LocalizeContext {
   className: string;
   /** Method name -> parameter names, from the Python reference solution */
   methods: Map<string, string[]>;
+  /** Data keys that keep their spelling in every language */
+  keys: Set<string>;
   /** The reference solution of this level in the target language, for signatures */
   solution: string;
 }
@@ -66,12 +68,19 @@ const SNIPPETS: Record<string, Table> = {
     go: '**Make it variadic** (`timestamp ...int`)',
     rust: '**Take it as an `Option`** (`timestamp: Option<i64>`)',
   },
-  '{"capacity": int, "current_load": int, "total_handled": int}': {
-    kotlin: 'Map<String, Int> with the keys "capacity", "current_load", "total_handled"',
-    java: 'Map<String, Integer> with the keys "capacity", "current_load", "total_handled"',
-    typescript: '{"capacity": number, "current_load": number, "total_handled": number}',
-    go: 'map[string]int with the keys "capacity", "current_load", "total_handled"',
-    rust: 'HashMap<String, i64> with the keys "capacity", "current_load", "total_handled"',
+  '`{"capacity": int, "current_load": int, "total_handled": int}`': {
+    kotlin: '`Map<String, Int>` with the keys `"capacity"`, `"current_load"`, `"total_handled"`',
+    java: '`Map<String, Integer>` with the keys `"capacity"`, `"current_load"`, `"total_handled"`',
+    typescript: '`{"capacity": number, "current_load": number, "total_handled": number}`',
+    go: '`map[string]int` with the keys `"capacity"`, `"current_load"`, `"total_handled"`',
+    rust: '`HashMap<String, i64>` with the keys `"capacity"`, `"current_load"`, `"total_handled"`',
+  },
+  'Tuple ordering does the multi-level\nsort for free.': {
+    kotlin: 'A comparator (`compareBy(..).thenByDescending(..)`) does the\nmulti-level sort.',
+    java: 'A `Comparator` chain (`comparing(..).thenComparing(..)`) does the\nmulti-level sort.',
+    typescript: 'A compare function that checks the three values in turn does the\nmulti-level sort.',
+    go: 'A `Less` method that compares the three values in turn does the\nmulti-level sort.',
+    rust: 'Tuple ordering does the multi-level\nsort for free (`Reverse` turns `BinaryHeap` into a min-heap).',
   },
   ' — standard Python semantics': { kotlin: '', java: '', typescript: '', go: '', rust: '' },
   'as a float': { kotlin: 'as an integer', java: 'as an integer', typescript: 'as a number', go: 'as an integer', rust: 'as an integer' },
@@ -87,7 +96,7 @@ function paramName(name: string, language: string): string {
 function word(name: string, language: string, context: LocalizeContext, call: boolean): string {
   if (Object.hasOwn(WORDS[language], name)) return WORDS[language][name];
   if (call && context.methods.has(name)) return methodName(name, language);
-  if (name === context.className || language === 'rust') return name;
+  if (name === context.className || language === 'rust' || context.keys.has(name)) return name;
   if (name === '_at') return language === 'python' ? name : 'At';
   return /^[a-z][a-z0-9]*(_[a-z0-9]+)+$/.test(name) ? paramName(name, language) : name;
 }
