@@ -1,0 +1,101 @@
+use std::collections::{BTreeSet, HashMap};
+
+#[derive(Clone)]
+struct Server {
+    capacity: i64,
+    load: i64,
+    handled: i64,
+}
+
+#[derive(Clone)]
+struct Request {
+    server_id: String,
+    expiry: Option<i64>,
+}
+
+#[derive(Clone, Default)]
+struct State {
+    servers: HashMap<String, Server>,
+    active: HashMap<String, Request>,
+    free: BTreeSet<(i64, String)>, // servers with free capacity, least loaded first
+}
+
+impl State {
+    fn server(&self, id: &str) -> &Server {
+        match self.servers.get(id) {
+            Some(server) => server,
+            None => panic!("unknown server"),
+        }
+    }
+
+    fn change_load(&mut self, id: &str, delta: i64) {
+        let server = self.servers.get_mut(id).unwrap();
+        self.free.remove(&(server.load, id.to_string()));
+        server.load += delta;
+        if server.load < server.capacity {
+            self.free.insert((server.load, id.to_string()));
+        }
+    }
+
+    fn add_server(&mut self, id: &str, capacity: i64) {
+        if self.servers.contains_key(id) {
+            panic!("server exists");
+        }
+        self.servers.insert(id.to_string(), Server { capacity, load: 0, handled: 0 });
+        if capacity > 0 {
+            self.free.insert((0, id.to_string()));
+        }
+    }
+
+    fn remove_server(&mut self, id: &str) {
+        let load = self.server(id).load;
+        self.free.remove(&(load, id.to_string()));
+        self.servers.remove(id);
+        self.active.retain(|_, request| request.server_id != id);
+    }
+
+    fn route(&mut self, request_id: &str, expiry: Option<i64>) -> Option<String> {
+        if self.active.contains_key(request_id) {
+            panic!("already active");
+        }
+        let id = self.free.first()?.1.clone();
+        self.change_load(&id, 1);
+        self.servers.get_mut(&id).unwrap().handled += 1;
+        self.active.insert(request_id.to_string(), Request { server_id: id.clone(), expiry });
+        Some(id)
+    }
+
+    fn complete(&mut self, request_id: &str) {
+        let Some(request) = self.active.remove(request_id) else {
+            panic!("not active");
+        };
+        self.change_load(&request.server_id, -1);
+    }
+}
+
+#[derive(Default)]
+struct LoadBalancer {
+    state: State,
+}
+
+impl LoadBalancer {
+    fn new() -> Self {
+        Self::default()
+    }
+
+    fn add_server(&mut self, server_id: &str, capacity: i64) {
+        self.state.add_server(server_id, capacity);
+    }
+
+    fn remove_server(&mut self, server_id: &str) {
+        self.state.remove_server(server_id);
+    }
+
+    fn route(&mut self, request_id: &str) -> Option<String> {
+        self.state.route(request_id, None)
+    }
+
+    fn complete(&mut self, request_id: &str) {
+        self.state.complete(request_id);
+    }
+}

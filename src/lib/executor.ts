@@ -1,32 +1,13 @@
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
-import { buildKotlin } from './kotlin';
+import { build, isCompiled } from './build';
 
 const execFileAsync = promisify(execFile);
 
-// Language runtime configuration
-interface LanguageConfig {
-  extension: string;
-  // Ordered list of binary candidates to try
-  candidates: string[];
-  // Resolved binary path (set after detection)
-  binary?: string;
-}
-
-const LANGUAGE_CONFIGS: Record<string, LanguageConfig> = {
-  python: {
-    extension: 'py',
-    candidates: ['python3', 'python', 'py'],
-  },
-  kotlin: {
-    extension: 'kt',
-    // Compiled and run via buildKotlin, not through candidates
-    candidates: [],
-  },
-  javascript: {
-    extension: 'js',
-    candidates: ['node'],
-  },
+// Interpreted languages: binary candidates to try, in order
+const CANDIDATES: Record<string, string[]> = {
+  python: ['python3', 'python', 'py'],
+  javascript: ['node'],
 };
 
 // Cache detected binaries so we only probe once
@@ -41,12 +22,12 @@ export async function detectRuntime(language: string): Promise<string> {
     return resolvedBinaries[language];
   }
 
-  const config = LANGUAGE_CONFIGS[language];
-  if (!config) {
+  const candidates = CANDIDATES[language];
+  if (!candidates) {
     throw new Error(`Unsupported language: ${language}`);
   }
 
-  for (const candidate of config.candidates) {
+  for (const candidate of candidates) {
     try {
       const { stdout } = await execFileAsync(candidate, ['--version'], {
         timeout: 5000,
@@ -62,25 +43,9 @@ export async function detectRuntime(language: string): Promise<string> {
   }
 
   throw new Error(
-    `Could not find ${language} runtime. Tried: ${config.candidates.join(', ')}. ` +
+    `Could not find ${language} runtime. Tried: ${candidates.join(', ')}. ` +
     `Make sure ${language} is installed and on your PATH.`
   );
-}
-
-/**
- * Get the file extension for a language.
- */
-export function getExtension(language: string): string {
-  const config = LANGUAGE_CONFIGS[language];
-  if (!config) throw new Error(`Unsupported language: ${language}`);
-  return config.extension;
-}
-
-/**
- * Get list of supported languages.
- */
-export function getSupportedLanguages(): string[] {
-  return Object.keys(LANGUAGE_CONFIGS);
 }
 
 export interface ExecuteResult {
@@ -89,6 +54,8 @@ export interface ExecuteResult {
   exitCode: number;
   executionTime: number;
   timedOut: boolean;
+  /** The program was never started because it did not compile. */
+  compileFailed?: boolean;
 }
 
 /**
@@ -105,12 +72,13 @@ export async function execute(
 
   let binary: string;
   let args = [filePath];
-  if (language === 'kotlin') {
-    const build = await buildKotlin(filePath, cwd);
-    if (build.error) {
-      return { stdout: '', stderr: build.error, exitCode: 1, executionTime: Date.now() - startTime, timedOut: false };
+  if (isCompiled(language)) {
+    const built = await build(language, filePath, cwd);
+    if (built.error) {
+      return { stdout: '', stderr: built.error, exitCode: 1, executionTime: Date.now() - startTime, timedOut: false,
+        compileFailed: true };
     }
-    ({ command: binary, args } = build);
+    ({ command: binary, args } = built);
   } else {
     binary = await detectRuntime(language);
   }

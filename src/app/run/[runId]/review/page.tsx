@@ -89,7 +89,7 @@ export default function ReviewPage({
 
   if (loading) {
     return (
-      <div className="h-screen flex items-center justify-center text-[#aaa]">
+      <div className="h-screen flex items-center justify-center text-tone-aaa">
         <div className="flex items-center gap-3">
           <div className="w-4 h-4 border-2 border-accent border-t-transparent rounded-full animate-spin" />
           <span className="text-sm font-mono">Loading...</span>
@@ -100,7 +100,7 @@ export default function ReviewPage({
 
   if (!run || !problem) {
     return (
-      <div className="h-screen flex items-center justify-center text-[#aaa]">
+      <div className="h-screen flex items-center justify-center text-tone-aaa">
         <span className="text-sm font-mono">Run not found.</span>
       </div>
     );
@@ -127,7 +127,7 @@ export default function ReviewPage({
 
       <div className="flex-1 max-w-3xl mx-auto w-full px-6 py-10">
         {/* Problem title */}
-        <div className="text-xs font-mono text-[#aaa] mb-1">{problem.title}</div>
+        <div className="text-xs font-mono text-tone-aaa mb-1">{problem.title}</div>
 
         {/* Score header */}
         <div className="mb-8">
@@ -135,27 +135,27 @@ export default function ReviewPage({
             <span className={`text-6xl font-bold tabular-nums ${getScoreColor(levelsCompleted, totalLevels)}`}>
               {levelsCompleted}/{totalLevels}
             </span>
-            <span className="text-sm text-[#aaa] font-mono">levels completed</span>
+            <span className="text-sm text-tone-aaa font-mono">levels completed</span>
           </div>
 
           {/* Summary stats row */}
           <div className="flex flex-wrap gap-6 text-sm font-mono">
             <div>
-              <span className="text-[#aaa]">Time </span>
-              <span className="text-[#ccc]">{formatTime(timeUsed)}</span>
-              <span className="text-[#666]"> / {formatTime(run.timeLimit)}</span>
-              <span className="text-[#aaa] ml-1">({timePercent}%)</span>
+              <span className="text-tone-aaa">Time </span>
+              <span className="text-tone-ccc">{formatTime(timeUsed)}</span>
+              <span className="text-tone-666"> / {formatTime(run.timeLimit)}</span>
+              <span className="text-tone-aaa ml-1">({timePercent}%)</span>
             </div>
             <div>
-              <span className="text-[#aaa]">Tests </span>
-              <span className="text-[#ccc]">{totalVisiblePassed + totalHiddenPassed}/{totalVisibleTests + totalHiddenTests}</span>
+              <span className="text-tone-aaa">Tests </span>
+              <span className="text-tone-ccc">{totalVisiblePassed + totalHiddenPassed}/{totalVisibleTests + totalHiddenTests}</span>
             </div>
             <div>
-              <span className="text-[#aaa]">Submissions </span>
-              <span className="text-[#ccc]">{totalSubmissions}</span>
+              <span className="text-tone-aaa">Submissions </span>
+              <span className="text-tone-ccc">{totalSubmissions}</span>
             </div>
             <div>
-              <span className={run.status === 'finished' ? 'text-success' : run.status === 'expired' ? 'text-warning' : 'text-[#aaa]'}>
+              <span className={run.status === 'finished' ? 'text-success' : run.status === 'expired' ? 'text-warning' : 'text-tone-aaa'}>
                 {run.status}
               </span>
             </div>
@@ -184,12 +184,12 @@ export default function ReviewPage({
               >
                 <div className="flex items-center justify-between mb-1">
                   <div className="flex items-center gap-2">
-                    <span className="text-[10px] font-mono text-[#aaa]">L{level.level}</span>
+                    <span className="text-[10px] font-mono text-tone-aaa">L{level.level}</span>
                     <span className="text-sm font-medium text-foreground">{level.title}</span>
                   </div>
                   <div className="flex items-center gap-3">
                     {timeAtCompletion && (
-                      <span className="text-xs font-mono text-[#aaa]">
+                      <span className="text-xs font-mono text-tone-aaa">
                         {formatTime(timeAtCompletion)}
                       </span>
                     )}
@@ -202,21 +202,21 @@ export default function ReviewPage({
                         attempted
                       </span>
                     ) : (
-                      <span className="text-[10px] font-mono text-[#aaa] bg-surface-2 border border-border-subtle px-1.5 py-0.5">
+                      <span className="text-[10px] font-mono text-tone-aaa bg-surface-2 border border-border-subtle px-1.5 py-0.5">
                         not reached
                       </span>
                     )}
                   </div>
                 </div>
                 {levelScore && levelScore.submissions > 0 && (
-                  <div className="flex gap-4 text-xs text-[#ccc] mt-2 font-mono">
+                  <div className="flex gap-4 text-xs text-tone-ccc mt-2 font-mono">
                     <span>
                       {levelScore.submissions} submission{levelScore.submissions !== 1 ? 's' : ''}
                     </span>
-                    <span className="text-[#aaa]">
+                    <span className="text-tone-aaa">
                       visible: {levelScore.visiblePassed}/{levelScore.visibleTotal}
                     </span>
-                    <span className="text-[#aaa]">
+                    <span className="text-tone-aaa">
                       hidden: {levelScore.hiddenPassed}/{levelScore.hiddenTotal}
                     </span>
                   </div>

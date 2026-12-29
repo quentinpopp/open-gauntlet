@@ -132,17 +132,17 @@ export default function Home() {
 
             {/* Copy */}
             <div className="max-w-3xl">
-              <h1 className="text-3xl sm:text-4xl font-bold text-white tracking-tight leading-[1.15]">
+              <h1 className="text-3xl sm:text-4xl font-bold text-foreground-strong tracking-tight leading-[1.15]">
                 Practice the Gauntlet.
               </h1>
-              <p className="text-[15px] text-[#b0b0b0] leading-relaxed mt-5">
+              <p className="text-[15px] text-tone-bbb leading-relaxed mt-5">
                 I spent months applying to companies like Anthropic, Ramp, Coinbase, and Perplexity.
                 Almost every one used the same assessment format: one project, four escalating levels, 90
                 minutes. You might know it as a CodeSignal ICF or a multi-level OA. You build something,
                 then L3 forces you to refactor everything. There was almost no way to practice it
                 realistically — so I built this.
               </p>
-              <p className="text-[15px] text-[#999] leading-relaxed mt-3">
+              <p className="text-[15px] text-tone-999 leading-relaxed mt-3">
                 The same pattern shows up on CodeSignal, CoderPad, in live interviews, and at onsite
                 rounds. The mechanics vary — timers, automatic test gates, interviewer-paced — but the
                 structure is the same.
@@ -156,14 +156,14 @@ export default function Home() {
       {/* Problem List */}
       <div className="flex-1">
         <div className="max-w-6xl mx-auto px-6 pt-10 pb-16">
-          <h2 className="text-xl font-semibold text-white mb-1">Practice Problems</h2>
-          <p className="text-sm text-[#bbb] leading-relaxed mb-2">
+          <h2 className="text-xl font-semibold text-foreground-strong mb-1">Practice Problems</h2>
+          <p className="text-sm text-tone-bbb leading-relaxed mb-2">
             6 problems modeled on confirmed real assessments. Problems listed with a company name are based on
             candidate reports and public interview breakdowns — I went through several of these myself during
             my job search. The rest follow the same format and difficulty curve.
           </p>
-          <p className="text-sm text-[#999] leading-relaxed mb-6">
-            Each problem runs as a timed 90-minute session: four levels, test-gated progression. Write Python or Kotlin
+          <p className="text-sm text-tone-999 leading-relaxed mb-6">
+            Each problem runs as a timed 90-minute session: four levels, test-gated progression. Write Python, Kotlin, Java, TypeScript, Go or Rust
             in the editor, run against visible tests, submit to check against hidden ones. Pass all tests and
             the next level unlocks. Your attempts save locally so you can review solutions and track improvement
             across sessions.
@@ -176,9 +176,9 @@ export default function Home() {
               ))}
             </div>
           ) : problems.length === 0 ? (
-            <div className="text-center py-20 text-[#aaa]">
+            <div className="text-center py-20 text-tone-aaa">
               <p className="font-mono text-sm">No problems found.</p>
-              <p className="font-mono text-xs mt-2 text-[#888]">Check that problem files exist in problems/</p>
+              <p className="font-mono text-xs mt-2 text-tone-888">Check that problem files exist in problems/</p>
             </div>
           ) : (
             <div className="grid gap-4">
@@ -195,14 +195,14 @@ export default function Home() {
                   >
                     <Link
                       href={`/run/new/${problem.id}`}
-                      className={`group block relative bg-surface-1 border border-border hover:border-[#444] transition-all duration-200 hover:translate-y-[-1px] hover:shadow-[0_4px_24px_rgba(0,0,0,0.3)] ${hasRuns ? 'rounded-t-lg border-b-0' : 'rounded-lg'}`}
+                      className={`group block relative bg-surface-1 border border-border hover:border-border-strong transition-all duration-200 hover:translate-y-[-1px] hover:shadow-[0_4px_24px_var(--shadow-card)] ${hasRuns ? 'rounded-t-lg border-b-0' : 'rounded-lg'}`}
                     >
                       <div className="px-6 py-5">
                         {/* Top row: title + companies + arrow */}
                         <div className="flex items-start justify-between gap-4 mb-2">
                           <div className="min-w-0 flex-1">
                             <div className="flex items-center gap-3">
-                              <h2 className="text-lg font-semibold text-white group-hover:text-accent transition-colors">
+                              <h2 className="text-lg font-semibold text-foreground-strong group-hover:text-accent transition-colors">
                                 {problem.title}
                               </h2>
                               {assoc && (
@@ -213,14 +213,14 @@ export default function Home() {
                               )}
                             </div>
                             {(PROBLEM_DESCRIPTIONS[problem.id] || problem.description) && (
-                              <p className="text-sm text-[#bbb] mt-1.5 leading-relaxed">
+                              <p className="text-sm text-tone-bbb mt-1.5 leading-relaxed">
                                 {PROBLEM_DESCRIPTIONS[problem.id] || problem.description}
                               </p>
                             )}
                           </div>
                           {/* Arrow */}
                           <div className="shrink-0 mt-1 w-8 h-8 flex items-center justify-center rounded-md bg-surface-2 group-hover:bg-accent/10 transition-colors">
-                            <svg className="w-4 h-4 text-[#888] group-hover:text-accent transition-colors" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                            <svg className="w-4 h-4 text-tone-888 group-hover:text-accent transition-colors" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                               <path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" />
                             </svg>
                           </div>
@@ -248,7 +248,7 @@ export default function Home() {
                                       ? 'text-success'
                                       : isPassBar
                                       ? 'text-warning'
-                                      : 'text-[#888]'
+                                      : 'text-tone-888'
                                   }`}>
                                     L{level.level}
                                   </span>
@@ -265,10 +265,10 @@ export default function Home() {
                                 </div>
                                 <span className={`text-xs font-medium leading-snug ${
                                   isCompleted
-                                    ? 'text-[#ccc]'
+                                    ? 'text-tone-ccc'
                                     : isPassBar
-                                    ? 'text-[#ccc]'
-                                    : 'text-[#aaa]'
+                                    ? 'text-tone-ccc'
+                                    : 'text-tone-aaa'
                                 }`}>
                                   {level.title}
                                 </span>
@@ -281,14 +281,14 @@ export default function Home() {
                         {stat && stat.count > 0 && (
                           <div className="mt-3 flex items-center gap-4 pt-3 border-t border-border-subtle">
                             <div className="flex items-center gap-1.5">
-                              <span className="text-[10px] font-mono text-[#888]">attempts</span>
-                              <span className="text-xs font-mono text-[#bbb] font-medium">{stat.count}</span>
+                              <span className="text-[10px] font-mono text-tone-888">attempts</span>
+                              <span className="text-xs font-mono text-tone-bbb font-medium">{stat.count}</span>
                             </div>
                             {stat.bestLevel > 0 && (
                               <div className="flex items-center gap-1.5">
-                                <span className="text-[10px] font-mono text-[#888]">best</span>
+                                <span className="text-[10px] font-mono text-tone-888">best</span>
                                 <span className={`text-xs font-mono font-medium ${
-                                  stat.bestLevel >= 3 ? 'text-success' : 'text-[#bbb]'
+                                  stat.bestLevel >= 3 ? 'text-success' : 'text-tone-bbb'
                                 }`}>
                                   L{stat.bestLevel}
                                 </span>
@@ -305,7 +305,7 @@ export default function Home() {
                     </Link>
                     {hasRuns && (
                       <div className="bg-surface-1/50 border border-border rounded-b-lg px-6 py-3 space-y-1.5">
-                        <div className="text-[10px] font-mono text-[#666] uppercase tracking-wider mb-1">Recent Runs</div>
+                        <div className="text-[10px] font-mono text-tone-666 uppercase tracking-wider mb-1">Recent Runs</div>
                         {problemRuns.map(run => {
                           const statusColors: Record<string, string> = {
                             active: 'text-accent', paused: 'text-warning', expired: 'text-danger', finished: 'text-success',
@@ -330,22 +330,22 @@ export default function Home() {
                                 className="flex items-center gap-3 flex-1 min-w-0 hover:bg-surface-2/50 rounded px-1 -mx-1 py-0.5 transition-colors"
                               >
                                 {/* Status */}
-                                <span className={`shrink-0 w-[72px] ${statusColors[run.status] || 'text-[#888]'}`}>
+                                <span className={`shrink-0 w-[72px] ${statusColors[run.status] || 'text-tone-888'}`}>
                                   {statusLabels[run.status] || run.status}
                                 </span>
                                 {/* Level reached */}
-                                <span className="text-[#aaa] shrink-0">
+                                <span className="text-tone-aaa shrink-0">
                                   {levelsCompleted > 0
-                                    ? <span>L{levelsCompleted}<span className="text-[#555]">/{problem.levels.length}</span></span>
-                                    : <span className="text-[#555]">L0/{problem.levels.length}</span>
+                                    ? <span>L{levelsCompleted}<span className="text-tone-555">/{problem.levels.length}</span></span>
+                                    : <span className="text-tone-555">L0/{problem.levels.length}</span>
                                   }
                                 </span>
                                 {/* Time used */}
                                 {elapsed > 0 && (
-                                  <span className="text-[#666] shrink-0">{formatDuration(elapsed)}</span>
+                                  <span className="text-tone-666 shrink-0">{formatDuration(elapsed)}</span>
                                 )}
                                 {/* Date */}
-                                <span className="text-[#555] shrink-0">{formatDate(run.createdAt)}</span>
+                                <span className="text-tone-555 shrink-0">{formatDate(run.createdAt)}</span>
                                 {/* Action */}
                                 <span className="ml-auto text-[10px] text-accent/70 shrink-0">
                                   {isResumable ? 'Continue →' : 'Review code →'}
@@ -362,7 +362,7 @@ export default function Home() {
                                   </button>
                                   <button
                                     onClick={(e) => { e.preventDefault(); setDeletingRun(null); }}
-                                    className="text-[10px] text-[#666] hover:text-[#aaa] transition-colors"
+                                    className="text-[10px] text-tone-666 hover:text-tone-aaa transition-colors"
                                   >
                                     cancel
                                   </button>
@@ -370,7 +370,7 @@ export default function Home() {
                               ) : (
                                 <button
                                   onClick={(e) => { e.preventDefault(); setDeletingRun(run.id); }}
-                                  className="opacity-0 group-hover:opacity-100 text-[#555] hover:text-danger transition-all shrink-0"
+                                  className="opacity-0 group-hover:opacity-100 text-tone-555 hover:text-danger transition-all shrink-0"
                                   title="Delete run"
                                 >
                                   <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
@@ -396,13 +396,13 @@ export default function Home() {
 
       {/* Footer */}
       <footer className="border-t border-border">
-        <div className="max-w-6xl mx-auto px-6 py-4 flex items-center justify-between text-[11px] text-[#888] font-mono">
+        <div className="max-w-6xl mx-auto px-6 py-4 flex items-center justify-between text-[11px] text-tone-888 font-mono">
           <span>open-gauntlet</span>
           <a
             href="https://github.com/spartypkp/open-gauntlet"
             target="_blank"
             rel="noopener noreferrer"
-            className="hover:text-[#bbb] transition-colors"
+            className="hover:text-tone-bbb transition-colors"
           >
             github.com/spartypkp/open-gauntlet
           </a>

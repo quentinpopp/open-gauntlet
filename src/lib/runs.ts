@@ -2,7 +2,7 @@ import * as fs from 'node:fs/promises';
 import * as path from 'node:path';
 import * as os from 'node:os';
 import * as crypto from 'node:crypto';
-import { getExtension } from './executor';
+import { extensionOf } from './languages';
 
 // All user data lives here
 const DATA_DIR = path.join(os.homedir(), '.open-gauntlet');
@@ -164,7 +164,7 @@ export async function listRuns(problemId?: string): Promise<RunMeta[]> {
  * Write the user's code to the solution file in the run directory.
  */
 export async function saveCode(runId: string, code: string, language: string): Promise<void> {
-  const ext = getExtension(language);
+  const ext = extensionOf(language);
   const filePath = path.join(runDir(runId), `solution.${ext}`);
   await fs.writeFile(filePath, code, 'utf-8');
 }
@@ -173,7 +173,7 @@ export async function saveCode(runId: string, code: string, language: string): P
  * Read the user's code from the solution file.
  */
 export async function readCode(runId: string, language: string): Promise<string | null> {
-  const ext = getExtension(language);
+  const ext = extensionOf(language);
   const filePath = path.join(runDir(runId), `solution.${ext}`);
   try {
     return await fs.readFile(filePath, 'utf-8');
@@ -186,7 +186,7 @@ export async function readCode(runId: string, language: string): Promise<string 
  * Write a harness file to the run directory.
  */
 export async function writeHarness(runId: string, content: string, language: string): Promise<string> {
-  const ext = getExtension(language);
+  const ext = extensionOf(language);
   const fileName = `harness.${ext}`;
   const filePath = path.join(runDir(runId), fileName);
   await fs.writeFile(filePath, content, 'utf-8');
@@ -241,7 +241,7 @@ export async function deleteRun(runId: string): Promise<void> {
  * Get the solution file path for execution.
  */
 export function getSolutionPath(runId: string, language: string): string {
-  const ext = getExtension(language);
+  const ext = extensionOf(language);
   return path.join(runDir(runId), `solution.${ext}`);
 }
 
@@ -325,4 +325,21 @@ export async function calculateScore(runId: string, totalLevels: number): Promis
     totalTime: Math.min(totalTime, run.timeLimit),
     levelResults,
   };
+}
+
+// Kept on globalThis so that all API routes share it
+const locks = ((globalThis as unknown as { runLocks?: Map<string, Promise<unknown>> }).runLocks ??= new Map());
+
+/**
+ * Run one build and execution at a time per run: they share the files in the run
+ * directory, and Run Tests, Submit and Run Custom can be clicked while another
+ * of them is still working.
+ */
+export function withRunLock<T>(runId: string, task: () => Promise<T>): Promise<T> {
+  const result = (locks.get(runId) ?? Promise.resolve()).then(task);
+  const settled = result.catch(() => {}).then(() => {
+    if (locks.get(runId) === settled) locks.delete(runId);
+  });
+  locks.set(runId, settled);
+  return result;
 }

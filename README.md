@@ -19,13 +19,31 @@ npm run dev
 
 Open [http://localhost:3000](http://localhost:3000). Requires Node.js 18+ and Python 3.8+.
 
-### Kotlin
+### Languages
 
-To solve problems in Kotlin you also need a JDK (17+) and the [Kotlin command-line compiler](https://github.com/JetBrains/kotlin/releases) (`kotlin-compiler-<version>.zip`). Java is found via `JAVA_HOME` or `PATH`. The compiler is found via `KOTLIN_HOME`, `kotlinc` on `PATH`, or by unzipping it to `~/.open-gauntlet/kotlinc`. Restart `npm run dev` after installing.
+Every problem can be solved in Python, Kotlin, Java, TypeScript, Go or Rust: pick one on the problem's setup page. Each has its own starter code, tests and reference solutions for all levels. TypeScript needs nothing extra. For the others, install the toolchain and restart `npm run dev`.
 
-Pick `kotlin` on the problem's setup page. Every run compiles your code first, so expect it to take noticeably longer than Python.
+| Language | Needs | Windows | Found via |
+|----------|-------|---------|-----------|
+| Java | JDK 17+ | `winget install EclipseAdoptium.Temurin.21.JDK` | `JAVA_HOME`, `PATH` |
+| Kotlin | JDK 17+ and the [command-line compiler](https://github.com/JetBrains/kotlin/releases) (`kotlin-compiler-<version>.zip`) | unzip to `~/.open-gauntlet/kotlinc` | `KOTLIN_HOME`, `PATH`, `~/.open-gauntlet/kotlinc` |
+| Go | Go 1.23+ | `winget install GoLang.Go` | `PATH`, `C:\Program Files\Go` |
+| Rust | rustc ([rustup](https://rustup.rs)) | `winget install Rustlang.Rustup` (may ask for the Visual C++ build tools) | `PATH`, `~/.cargo/bin` |
 
-**Code completion (optional):** unzip the standalone [kotlin-lsp](https://github.com/Kotlin/kotlin-lsp/releases) server (alpha, about 370 MB) to `~/.open-gauntlet/kotlin-lsp`, or set `KOTLIN_LSP_HOME`. Suggestions appear on Ctrl+Space, or while typing if **Autocomplete** is on in the settings.
+Compiled languages build your code before every run, so expect it to take noticeably longer than Python.
+
+Things that differ from the level descriptions (which use Python's names): Java, Kotlin and TypeScript use `camelCase` method names, Go uses `PascalCase`. Level 6 of the Load Balancer is about threads; JavaScript has none, so in TypeScript it only checks behavior, and in Rust all methods must take `&self` from that level on.
+
+### Code completion (optional)
+
+Suggestions appear on Ctrl+Space, or while typing if **Autocomplete** is on in the settings. TypeScript works out of the box; the others use a language server, which needs up to a minute after its first start before suggestions are complete:
+
+| Language | Install |
+|----------|---------|
+| Kotlin | unzip the *Standalone Kotlin LSP Archive* from [kotlin-lsp's release list](https://github.com/Kotlin/kotlin-lsp/blob/main/RELEASES.md) (pre-alpha, about 370 MB; tested with 271.6135.0) to `~/.open-gauntlet/kotlin-lsp`, or set `KOTLIN_LSP_HOME` |
+| Java | unpack [Eclipse JDT LS 1.60.0](https://download.eclipse.org/jdtls/milestones/1.60.0/) (the `.tar.gz`; newer snapshots need Java 25) to `~/.open-gauntlet/jdtls`, or set `JDTLS_HOME`. Needs JDK 21 |
+| Go | `go install golang.org/x/tools/gopls@latest` |
+| Rust | `rustup component add rust-analyzer rust-src` |
 
 No Docker, no containers, no account, no cloud. Code runs locally on your machine.
 
@@ -87,7 +105,8 @@ Each problem is a self-contained directory in `problems/`:
 problems/my-problem/
   meta.json              # Title, class name, metadata
   problem.md             # Overview description
-  starter.py             # Starter code (class skeleton)
+  starter.py             # Starter code (class skeleton); also .kt, .java, .ts, .go, .rs
+  solutions/level-N.py   # Reference solution per level and language
   level-1.md             # Level 1 spec
   level-1.test.json      # Level 1 test cases (visible + hidden)
   level-2.md
@@ -113,13 +132,15 @@ Test cases use an operation-array format that mirrors how the real assessments w
 }
 ```
 
+List the languages a problem supports in `meta.json`. What operation arrays can't express (expected errors, timing, threads) goes into a `"code"` object instead, with one test body per language.
+
 See `problems/_template/` for the full reference format.
 
 ## Tech Stack
 
 - **Next.js 14** + TypeScript + Tailwind CSS
 - **Monaco Editor** (same engine as VS Code, CoderPad, CodeSignal)
-- **Local execution** via Node.js `child_process` (runs `python3` directly)
+- **Local execution** via Node.js `child_process` (the installed Python or compiler of each language)
 - **File-backed persistence** at `~/.open-gauntlet/runs/`
 
 ## Contributing
@@ -128,7 +149,7 @@ The highest-value contributions are new problems and language support.
 
 **New problems:** If you've done one of these assessments and remember the shape of it, open a PR. See the Adding Problems section above for the format. Problems based on real assessments (even rough reconstructions from memory) are more valuable than original ones.
 
-**Language support:** Right now everything runs Python 3 and Kotlin. Support for JavaScript, Go, Java, or other languages would make this useful to a lot more people.
+**Language support:** A new language needs an entry in `src/lib/languages.ts`, a build step in `src/lib/build.ts`, a harness in `src/lib/harnesses/`, and starter code, reference solutions and code tests per problem.
 
 For everything else, open an issue first.
 

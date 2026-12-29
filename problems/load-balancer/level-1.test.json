@@ -4,21 +4,33 @@
       "name": "Route to only server",
       "code": {
         "python": "lb = LoadBalancer()\nlb.add_server(\"s1\", 5)\nself.assertEqual(lb.route(\"r1\"), \"s1\")",
-        "kotlin": "val lb = LoadBalancer()\nlb.addServer(\"s1\", 5)\nassertEquals(\"s1\", lb.route(\"r1\"))"
+        "kotlin": "val lb = LoadBalancer()\nlb.addServer(\"s1\", 5)\nassertEquals(\"s1\", lb.route(\"r1\"))",
+        "java": "var lb = new LoadBalancer();\nlb.addServer(\"s1\", 5);\nassertEquals(\"s1\", lb.route(\"r1\"));",
+        "typescript": "const lb = new LoadBalancer();\nlb.addServer(\"s1\", 5);\nassertEquals(\"s1\", lb.route(\"r1\"));",
+        "go": "lb := NewLoadBalancer()\nlb.AddServer(\"s1\", 5)\nassertEquals(\"s1\", lb.Route(\"r1\"))",
+        "rust": "let mut lb = LoadBalancer::new();\nlb.add_server(\"s1\", 5);\nassert_same!(\"s1\", lb.route(\"r1\"));"
       }
     },
     {
       "name": "Route no servers returns none",
       "code": {
         "python": "lb = LoadBalancer()\nself.assertIsNone(lb.route(\"r1\"))",
-        "kotlin": "val lb = LoadBalancer()\nassertNull(lb.route(\"r1\"))"
+        "kotlin": "val lb = LoadBalancer()\nassertNull(lb.route(\"r1\"))",
+        "java": "var lb = new LoadBalancer();\nassertNull(lb.route(\"r1\"));",
+        "typescript": "const lb = new LoadBalancer();\nassertNull(lb.route(\"r1\"));",
+        "go": "lb := NewLoadBalancer()\nassertNull(lb.Route(\"r1\"))",
+        "rust": "let mut lb = LoadBalancer::new();\nassert_none!(lb.route(\"r1\"));"
       }
     },
     {
       "name": "Route full server returns none",
       "code": {
         "python": "lb = LoadBalancer()\nlb.add_server(\"s1\", 2)\nlb.route(\"r1\")\nlb.route(\"r2\")\nself.assertIsNone(lb.route(\"r3\"))",
-        "kotlin": "val lb = LoadBalancer()\nlb.addServer(\"s1\", 2)\nlb.route(\"r1\")\nlb.route(\"r2\")\nassertNull(lb.route(\"r3\"))"
+        "kotlin": "val lb = LoadBalancer()\nlb.addServer(\"s1\", 2)\nlb.route(\"r1\")\nlb.route(\"r2\")\nassertNull(lb.route(\"r3\"))",
+        "java": "var lb = new LoadBalancer();\nlb.addServer(\"s1\", 2);\nlb.route(\"r1\");\nlb.route(\"r2\");\nassertNull(lb.route(\"r3\"));",
+        "typescript": "const lb = new LoadBalancer();\nlb.addServer(\"s1\", 2);\nlb.route(\"r1\");\nlb.route(\"r2\");\nassertNull(lb.route(\"r3\"));",
+        "go": "lb := NewLoadBalancer()\nlb.AddServer(\"s1\", 2)\nlb.Route(\"r1\")\nlb.Route(\"r2\")\nassertNull(lb.Route(\"r3\"))",
+        "rust": "let mut lb = LoadBalancer::new();\nlb.add_server(\"s1\", 2);\nlb.route(\"r1\");\nlb.route(\"r2\");\nassert_none!(lb.route(\"r3\"));"
       }
     }
   ],
@@ -27,49 +39,77 @@
       "name": "Route picks lowest load",
       "code": {
         "python": "lb = LoadBalancer()\nlb.add_server(\"s1\", 10)\nlb.add_server(\"s2\", 10)\n# Both empty: s1 wins by id\nself.assertEqual(lb.route(\"r1\"), \"s1\")\n# s1=1, s2=0: s2 wins by load\nself.assertEqual(lb.route(\"r2\"), \"s2\")\n# both=1: s1 wins by id\nself.assertEqual(lb.route(\"r3\"), \"s1\")",
-        "kotlin": "val lb = LoadBalancer()\nlb.addServer(\"s1\", 10)\nlb.addServer(\"s2\", 10)\nassertEquals(\"s1\", lb.route(\"r1\"))\nassertEquals(\"s2\", lb.route(\"r2\"))\nassertEquals(\"s1\", lb.route(\"r3\"))"
+        "kotlin": "val lb = LoadBalancer()\nlb.addServer(\"s1\", 10)\nlb.addServer(\"s2\", 10)\nassertEquals(\"s1\", lb.route(\"r1\"))\nassertEquals(\"s2\", lb.route(\"r2\"))\nassertEquals(\"s1\", lb.route(\"r3\"))",
+        "java": "var lb = new LoadBalancer();\nlb.addServer(\"s1\", 10);\nlb.addServer(\"s2\", 10);\nassertEquals(\"s1\", lb.route(\"r1\"));\nassertEquals(\"s2\", lb.route(\"r2\"));\nassertEquals(\"s1\", lb.route(\"r3\"));",
+        "typescript": "const lb = new LoadBalancer();\nlb.addServer(\"s1\", 10);\nlb.addServer(\"s2\", 10);\nassertEquals(\"s1\", lb.route(\"r1\"));\nassertEquals(\"s2\", lb.route(\"r2\"));\nassertEquals(\"s1\", lb.route(\"r3\"));",
+        "go": "lb := NewLoadBalancer()\nlb.AddServer(\"s1\", 10)\nlb.AddServer(\"s2\", 10)\nassertEquals(\"s1\", lb.Route(\"r1\"))\nassertEquals(\"s2\", lb.Route(\"r2\"))\nassertEquals(\"s1\", lb.Route(\"r3\"))",
+        "rust": "let mut lb = LoadBalancer::new();\nlb.add_server(\"s1\", 10);\nlb.add_server(\"s2\", 10);\nassert_same!(\"s1\", lb.route(\"r1\"));\nassert_same!(\"s2\", lb.route(\"r2\"));\nassert_same!(\"s1\", lb.route(\"r3\"));"
       }
     },
     {
       "name": "Complete frees slot",
       "code": {
         "python": "lb = LoadBalancer()\nlb.add_server(\"s1\", 1)\nlb.route(\"r1\")\nself.assertIsNone(lb.route(\"r2\"))\nlb.complete(\"r1\")\nself.assertEqual(lb.route(\"r2\"), \"s1\")",
-        "kotlin": "val lb = LoadBalancer()\nlb.addServer(\"s1\", 1)\nlb.route(\"r1\")\nassertNull(lb.route(\"r2\"))\nlb.complete(\"r1\")\nassertEquals(\"s1\", lb.route(\"r2\"))"
+        "kotlin": "val lb = LoadBalancer()\nlb.addServer(\"s1\", 1)\nlb.route(\"r1\")\nassertNull(lb.route(\"r2\"))\nlb.complete(\"r1\")\nassertEquals(\"s1\", lb.route(\"r2\"))",
+        "java": "var lb = new LoadBalancer();\nlb.addServer(\"s1\", 1);\nlb.route(\"r1\");\nassertNull(lb.route(\"r2\"));\nlb.complete(\"r1\");\nassertEquals(\"s1\", lb.route(\"r2\"));",
+        "typescript": "const lb = new LoadBalancer();\nlb.addServer(\"s1\", 1);\nlb.route(\"r1\");\nassertNull(lb.route(\"r2\"));\nlb.complete(\"r1\");\nassertEquals(\"s1\", lb.route(\"r2\"));",
+        "go": "lb := NewLoadBalancer()\nlb.AddServer(\"s1\", 1)\nlb.Route(\"r1\")\nassertNull(lb.Route(\"r2\"))\nlb.Complete(\"r1\")\nassertEquals(\"s1\", lb.Route(\"r2\"))",
+        "rust": "let mut lb = LoadBalancer::new();\nlb.add_server(\"s1\", 1);\nlb.route(\"r1\");\nassert_none!(lb.route(\"r2\"));\nlb.complete(\"r1\");\nassert_same!(\"s1\", lb.route(\"r2\"));"
       }
     },
     {
       "name": "Add duplicate raises",
       "code": {
         "python": "lb = LoadBalancer()\nlb.add_server(\"s1\", 5)\nwith self.assertRaises(RuntimeError):\n    lb.add_server(\"s1\", 10)",
-        "kotlin": "val lb = LoadBalancer()\nlb.addServer(\"s1\", 5)\nassertRaises { lb.addServer(\"s1\", 10) }"
+        "kotlin": "val lb = LoadBalancer()\nlb.addServer(\"s1\", 5)\nassertRaises { lb.addServer(\"s1\", 10) }",
+        "java": "var lb = new LoadBalancer();\nlb.addServer(\"s1\", 5);\nassertRaises(() -> lb.addServer(\"s1\", 10));",
+        "typescript": "const lb = new LoadBalancer();\nlb.addServer(\"s1\", 5);\nassertRaises(() => lb.addServer(\"s1\", 10));",
+        "go": "lb := NewLoadBalancer()\nlb.AddServer(\"s1\", 5)\nassertRaises(func() { lb.AddServer(\"s1\", 10) })",
+        "rust": "let mut lb = LoadBalancer::new();\nlb.add_server(\"s1\", 5);\nassert_raises!(lb.add_server(\"s1\", 10));"
       }
     },
     {
       "name": "Remove nonexistent raises",
       "code": {
         "python": "lb = LoadBalancer()\nwith self.assertRaises(RuntimeError):\n    lb.remove_server(\"s1\")",
-        "kotlin": "val lb = LoadBalancer()\nassertRaises { lb.removeServer(\"s1\") }"
+        "kotlin": "val lb = LoadBalancer()\nassertRaises { lb.removeServer(\"s1\") }",
+        "java": "var lb = new LoadBalancer();\nassertRaises(() -> lb.removeServer(\"s1\"));",
+        "typescript": "const lb = new LoadBalancer();\nassertRaises(() => lb.removeServer(\"s1\"));",
+        "go": "lb := NewLoadBalancer()\nassertRaises(func() { lb.RemoveServer(\"s1\") })",
+        "rust": "let mut lb = LoadBalancer::new();\nassert_raises!(lb.remove_server(\"s1\"));"
       }
     },
     {
       "name": "Complete unrouted raises",
       "code": {
         "python": "lb = LoadBalancer()\nlb.add_server(\"s1\", 5)\nwith self.assertRaises(RuntimeError):\n    lb.complete(\"nope\")",
-        "kotlin": "val lb = LoadBalancer()\nlb.addServer(\"s1\", 5)\nassertRaises { lb.complete(\"nope\") }"
+        "kotlin": "val lb = LoadBalancer()\nlb.addServer(\"s1\", 5)\nassertRaises { lb.complete(\"nope\") }",
+        "java": "var lb = new LoadBalancer();\nlb.addServer(\"s1\", 5);\nassertRaises(() -> lb.complete(\"nope\"));",
+        "typescript": "const lb = new LoadBalancer();\nlb.addServer(\"s1\", 5);\nassertRaises(() => lb.complete(\"nope\"));",
+        "go": "lb := NewLoadBalancer()\nlb.AddServer(\"s1\", 5)\nassertRaises(func() { lb.Complete(\"nope\") })",
+        "rust": "let mut lb = LoadBalancer::new();\nlb.add_server(\"s1\", 5);\nassert_raises!(lb.complete(\"nope\"));"
       }
     },
     {
       "name": "Complete twice raises",
       "code": {
         "python": "lb = LoadBalancer()\nlb.add_server(\"s1\", 5)\nlb.route(\"r1\")\nlb.complete(\"r1\")\nwith self.assertRaises(RuntimeError):\n    lb.complete(\"r1\")",
-        "kotlin": "val lb = LoadBalancer()\nlb.addServer(\"s1\", 5)\nlb.route(\"r1\")\nlb.complete(\"r1\")\nassertRaises { lb.complete(\"r1\") }"
+        "kotlin": "val lb = LoadBalancer()\nlb.addServer(\"s1\", 5)\nlb.route(\"r1\")\nlb.complete(\"r1\")\nassertRaises { lb.complete(\"r1\") }",
+        "java": "var lb = new LoadBalancer();\nlb.addServer(\"s1\", 5);\nlb.route(\"r1\");\nlb.complete(\"r1\");\nassertRaises(() -> lb.complete(\"r1\"));",
+        "typescript": "const lb = new LoadBalancer();\nlb.addServer(\"s1\", 5);\nlb.route(\"r1\");\nlb.complete(\"r1\");\nassertRaises(() => lb.complete(\"r1\"));",
+        "go": "lb := NewLoadBalancer()\nlb.AddServer(\"s1\", 5)\nlb.Route(\"r1\")\nlb.Complete(\"r1\")\nassertRaises(func() { lb.Complete(\"r1\") })",
+        "rust": "let mut lb = LoadBalancer::new();\nlb.add_server(\"s1\", 5);\nlb.route(\"r1\");\nlb.complete(\"r1\");\nassert_raises!(lb.complete(\"r1\"));"
       }
     },
     {
       "name": "Remove server works",
       "code": {
         "python": "lb = LoadBalancer()\nlb.add_server(\"s1\", 5)\nlb.add_server(\"s2\", 5)\nlb.remove_server(\"s1\")\nfor i in range(5):\n    self.assertEqual(lb.route(f\"r{i}\"), \"s2\")\nself.assertIsNone(lb.route(\"r5\"))",
-        "kotlin": "val lb = LoadBalancer()\nlb.addServer(\"s1\", 5)\nlb.addServer(\"s2\", 5)\nlb.removeServer(\"s1\")\nfor (i in 0 until 5) assertEquals(\"s2\", lb.route(\"r$i\"))\nassertNull(lb.route(\"r5\"))"
+        "kotlin": "val lb = LoadBalancer()\nlb.addServer(\"s1\", 5)\nlb.addServer(\"s2\", 5)\nlb.removeServer(\"s1\")\nfor (i in 0 until 5) assertEquals(\"s2\", lb.route(\"r$i\"))\nassertNull(lb.route(\"r5\"))",
+        "java": "var lb = new LoadBalancer();\nlb.addServer(\"s1\", 5);\nlb.addServer(\"s2\", 5);\nlb.removeServer(\"s1\");\nfor (int i = 0; i < 5; i++) {\n    assertEquals(\"s2\", lb.route(\"r\" + i));\n}\nassertNull(lb.route(\"r5\"));",
+        "typescript": "const lb = new LoadBalancer();\nlb.addServer(\"s1\", 5);\nlb.addServer(\"s2\", 5);\nlb.removeServer(\"s1\");\nfor (let i = 0; i < 5; i++) {\n    assertEquals(\"s2\", lb.route(\"r\" + i));\n}\nassertNull(lb.route(\"r5\"));",
+        "go": "lb := NewLoadBalancer()\nlb.AddServer(\"s1\", 5)\nlb.AddServer(\"s2\", 5)\nlb.RemoveServer(\"s1\")\nfor i := 0; i < 5; i++ {\n    assertEquals(\"s2\", lb.Route(fmt.Sprintf(\"r%d\", i)))\n}\nassertNull(lb.Route(\"r5\"))",
+        "rust": "let mut lb = LoadBalancer::new();\nlb.add_server(\"s1\", 5);\nlb.add_server(\"s2\", 5);\nlb.remove_server(\"s1\");\nfor i in 0..5 {\n    assert_same!(\"s2\", lb.route(&format!(\"r{i}\")));\n}\nassert_none!(lb.route(\"r5\"));"
       }
     }
   ]

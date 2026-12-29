@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import GauntletIcon from '@/components/GauntletIcon';
+import ThemeToggle from '@/components/ThemeToggle';
 
 export default function Navbar() {
   const pathname = usePathname();
@@ -24,8 +25,8 @@ export default function Navbar() {
       {/* Breadcrumb context */}
       {(isSetup || isReview) && (
         <div className="flex items-center gap-2 ml-4">
-          <span className="text-[#aaa]/40">/</span>
-          <span className="text-xs font-mono text-[#aaa]">
+          <span className="text-tone-aaa/40">/</span>
+          <span className="text-xs font-mono text-tone-aaa">
             {isSetup ? 'setup' : 'review'}
           </span>
         </div>
@@ -33,11 +34,15 @@ export default function Navbar() {
 
       <div className="flex-1" />
 
+      <div className="mr-3">
+        <ThemeToggle />
+      </div>
+
       <a
-        href="https://github.com/spartypkp/open-gauntlet"
+        href="https://github.com/quentinpopp/open-gauntlet"
         target="_blank"
         rel="noopener noreferrer"
-        className="text-[#aaa] hover:text-foreground transition-colors"
+        className="text-tone-aaa hover:text-foreground transition-colors"
         title="GitHub"
       >
         <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 24 24">

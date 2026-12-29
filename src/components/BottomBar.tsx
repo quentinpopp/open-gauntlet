@@ -30,7 +30,7 @@ export default function BottomBar({
   if (reviewMode) {
     return (
       <div className="h-12 border-t border-border flex items-center px-5 shrink-0 bg-surface-0">
-        <span className="text-xs text-[#aaa] font-mono">
+        <span className="text-xs text-tone-aaa font-mono">
           Level {currentLevel} of {totalLevels}
         </span>
         <div className="flex-1" />
@@ -62,7 +62,7 @@ export default function BottomBar({
 
   return (
     <div className="h-12 border-t border-border flex items-center px-5 shrink-0 bg-surface-0">
-      <span className="text-xs text-[#aaa] font-mono">
+      <span className="text-xs text-tone-aaa font-mono">
         Level {currentLevel} of {totalLevels}
       </span>
       {saveStatus === 'saving' && (
@@ -76,7 +76,7 @@ export default function BottomBar({
         {!locked && onShowSolution && (
           <button
             onClick={onShowSolution}
-            className="text-[#666] hover:text-warning transition-colors p-1.5 mr-1" title="View reference solution"
+            className="text-tone-666 hover:text-warning transition-colors p-1.5 mr-1" title="View reference solution"
           >
             <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
               <path d="M11 3a1 1 0 10-2 0v1a1 1 0 102 0V3zM15.657 5.757a1 1 0 00-1.414-1.414l-.707.707a1 1 0 001.414 1.414l.707-.707zM18 10a1 1 0 01-1 1h-1a1 1 0 110-2h1a1 1 0 011 1zM5.05 6.464A1 1 0 106.464 5.05l-.707-.707a1 1 0 00-1.414 1.414l.707.707zM4 11a1 1 0 100-2H3a1 1 0 000 2h1zM10 18a3 3 0 01-2.83-2h5.66A3 3 0 0110 18zM13 14H7a1 1 0 010-2 5 5 0 01-1-9.9V2a1 1 0 112 0v.1A5 5 0 0114 12a1 1 0 010 2z" />

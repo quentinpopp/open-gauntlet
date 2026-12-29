@@ -4,14 +4,22 @@
       "name": "Many routes",
       "code": {
         "python": "lb = LoadBalancer()\nfor i in range(10000):\n    lb.add_server(f\"s{i:05d}\", 100)\nstart = time.time()\nfor i in range(50000):\n    lb.route(f\"r{i}\")\nelapsed = time.time() - start\n# With 10k servers and 50k routes, a naive O(S) scan is 500M ops.\n# An O(log S) implementation should finish in <3s. 5s margin.\nself.assertLess(elapsed, 5.0,\n                f\"50k routes over 10k servers took {elapsed:.2f}s\")",
-        "kotlin": "val lb = LoadBalancer()\nfor (i in 0 until 10000) lb.addServer(\"s%05d\".format(i), 100)\nval start = System.nanoTime()\nfor (i in 0 until 50000) lb.route(\"r$i\")\nassertFasterThan(start, 5.0)"
+        "kotlin": "val lb = LoadBalancer()\nfor (i in 0 until 10000) lb.addServer(\"s%05d\".format(i), 100)\nval start = System.nanoTime()\nfor (i in 0 until 50000) lb.route(\"r$i\")\nassertFasterThan(start, 5.0)",
+        "java": "var lb = new LoadBalancer();\nfor (int i = 0; i < 10000; i++) {\n    lb.addServer(String.format(\"s%05d\", i), 100);\n}\nvar start = System.nanoTime();\nfor (int i = 0; i < 50000; i++) {\n    lb.route(\"r\" + i);\n}\nassertFasterThan(start, 5.0);",
+        "typescript": "const lb = new LoadBalancer();\nfor (let i = 0; i < 10000; i++) {\n    lb.addServer(\"s\" + String(i).padStart(5, \"0\"), 100);\n}\nconst start = performance.now();\nfor (let i = 0; i < 50000; i++) {\n    lb.route(\"r\" + i);\n}\nassertFasterThan(start, 5.0);",
+        "go": "lb := NewLoadBalancer()\nfor i := 0; i < 10000; i++ {\n    lb.AddServer(fmt.Sprintf(\"s%05d\", i), 100)\n}\nstart := time.Now()\nfor i := 0; i < 50000; i++ {\n    lb.Route(fmt.Sprintf(\"r%d\", i))\n}\nassertFasterThan(start, 5.0)",
+        "rust": "let mut lb = LoadBalancer::new();\nfor i in 0..10000 {\n    lb.add_server(&format!(\"s{:05}\", i), 100);\n}\nlet start = std::time::Instant::now();\nfor i in 0..50000 {\n    lb.route(&format!(\"r{i}\"));\n}\nassert_faster_than(start, 5.0);"
       }
     },
     {
       "name": "Top servers at scale",
       "code": {
         "python": "lb = LoadBalancer()\nfor i in range(10000):\n    lb.add_server(f\"s{i:05d}\", 100)\nfor i in range(50000):\n    lb.route(f\"r{i}\")\nstart = time.time()\nfor _ in range(100):\n    lb.top_servers(10)\nelapsed = time.time() - start\nself.assertLess(elapsed, 3.0,\n                f\"100x top_servers(10) over 10k servers took {elapsed:.2f}s\")",
-        "kotlin": "val lb = LoadBalancer()\nfor (i in 0 until 10000) lb.addServer(\"s%05d\".format(i), 100)\nfor (i in 0 until 50000) lb.route(\"r$i\")\nval start = System.nanoTime()\nrepeat(100) { lb.topServers(10) }\nassertFasterThan(start, 3.0)"
+        "kotlin": "val lb = LoadBalancer()\nfor (i in 0 until 10000) lb.addServer(\"s%05d\".format(i), 100)\nfor (i in 0 until 50000) lb.route(\"r$i\")\nval start = System.nanoTime()\nrepeat(100) { lb.topServers(10) }\nassertFasterThan(start, 3.0)",
+        "java": "var lb = new LoadBalancer();\nfor (int i = 0; i < 10000; i++) {\n    lb.addServer(String.format(\"s%05d\", i), 100);\n}\nfor (int i = 0; i < 50000; i++) {\n    lb.route(\"r\" + i);\n}\nvar start = System.nanoTime();\nfor (int i = 0; i < 100; i++) {\n    lb.topServers(10);\n}\nassertFasterThan(start, 3.0);",
+        "typescript": "const lb = new LoadBalancer();\nfor (let i = 0; i < 10000; i++) {\n    lb.addServer(\"s\" + String(i).padStart(5, \"0\"), 100);\n}\nfor (let i = 0; i < 50000; i++) {\n    lb.route(\"r\" + i);\n}\nconst start = performance.now();\nfor (let i = 0; i < 100; i++) {\n    lb.topServers(10);\n}\nassertFasterThan(start, 3.0);",
+        "go": "lb := NewLoadBalancer()\nfor i := 0; i < 10000; i++ {\n    lb.AddServer(fmt.Sprintf(\"s%05d\", i), 100)\n}\nfor i := 0; i < 50000; i++ {\n    lb.Route(fmt.Sprintf(\"r%d\", i))\n}\nstart := time.Now()\nfor i := 0; i < 100; i++ {\n    lb.TopServers(10)\n}\nassertFasterThan(start, 3.0)",
+        "rust": "let mut lb = LoadBalancer::new();\nfor i in 0..10000 {\n    lb.add_server(&format!(\"s{:05}\", i), 100);\n}\nfor i in 0..50000 {\n    lb.route(&format!(\"r{i}\"));\n}\nlet start = std::time::Instant::now();\nfor _ in 0..100 {\n    lb.top_servers(10);\n}\nassert_faster_than(start, 3.0);"
       }
     }
   ],

@@ -44,7 +44,7 @@ export default function DevPanel({ problem, currentLevel, language, dispatch }: 
             className={`flex-1 py-1 border transition-colors ${
               level === currentLevel
                 ? 'border-accent text-accent bg-accent/10'
-                : 'border-border text-[#aaa] hover:bg-surface-3'
+                : 'border-border text-tone-aaa hover:bg-surface-3'
             }`}
           >
             L{level}
@@ -70,7 +70,7 @@ export default function DevPanel({ problem, currentLevel, language, dispatch }: 
 
       <button
         onClick={() => dispatch({ type: 'DEV_SET_LEVEL', level: currentLevel as 1 | 2 | 3 | 4 })}
-        className="w-full py-1.5 bg-surface-3 text-[#aaa] border border-border hover:bg-surface-2 transition-colors"
+        className="w-full py-1.5 bg-surface-3 text-tone-aaa border border-border hover:bg-surface-2 transition-colors"
       >
         Reset Tests
       </button>
