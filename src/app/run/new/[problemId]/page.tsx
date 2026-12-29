@@ -95,7 +95,9 @@ export default function SetupPage({
     );
   }
 
-  const selectedLevel = problem.levels[activeLevel];
+  // Descriptions in the selected language
+  const levels = problem.levels.map((l) => ({ ...l, ...l.localized?.[language] }));
+  const selectedLevel = levels[activeLevel];
 
   return (
     <div className="h-screen flex flex-col bg-surface-0">
@@ -123,7 +125,7 @@ export default function SetupPage({
                 Level Overview
               </h3>
               <div className="grid grid-cols-4 gap-1.5">
-                {problem.levels.map((level, li) => {
+                {levels.map((level, li) => {
                   const isPassBar = li === 2;
                   const isActive = li === activeLevel;
                   return (

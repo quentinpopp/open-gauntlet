@@ -1,6 +1,8 @@
 'use client';
 
-import { useState, useCallback, useRef } from 'react';
+import { useState, useCallback } from 'react';
+import Editor from '@/components/Editor';
+import type { SessionSettings } from '@/hooks/useSession';
 import type { Problem, TestResult } from '@/types';
 import { methodName } from '@/lib/languages';
 import { parameterTypes, rustArguments } from '@/lib/harnesses/rust';
@@ -18,6 +20,7 @@ interface TestPanelProps {
   runId: string | null;
   code: string;
   language: string;
+  settings: SessionSettings;
 }
 
 type Operation = (string | number | boolean | null)[];
@@ -145,6 +148,7 @@ export default function TestPanel({
   runId,
   code,
   language,
+  settings,
 }: TestPanelProps) {
   const [expanded, setExpanded] = useState<Set<number>>(new Set());
   const [activeTab, setActiveTab] = useState<'tests' | 'custom'>('tests');
@@ -152,7 +156,6 @@ export default function TestPanel({
   const [customCode, setCustomCode] = useState(customTemplate);
   const [customOutput, setCustomOutput] = useState<{ stdout: string; stderr: string } | null>(null);
   const [isRunningCustom, setIsRunningCustom] = useState(false);
-  const textareaRef = useRef<HTMLTextAreaElement>(null);
 
   // Show this level's tests only (matches real CodeSignal ICF behavior)
   const currentLevelData = problem.levels.find((l) => l.level === currentLevel);
@@ -236,20 +239,30 @@ export default function TestPanel({
             )}
           </button>
         ) : (
-          <button
-            onClick={runCustom}
-            disabled={isRunningCustom}
-            className="px-3 py-1 text-xs font-medium text-accent hover:text-accent-hover disabled:opacity-40 disabled:cursor-not-allowed transition-colors flex items-center gap-1.5"
-          >
-            {isRunningCustom ? (
-              <>
-                <div className="w-3 h-3 border-2 border-accent border-t-transparent rounded-full animate-spin" />
-                Running
-              </>
-            ) : (
-              'Run Custom'
+          <div className="flex items-center">
+            {!customCode.trim() && (
+              <button
+                onClick={() => setCustomCode(customTemplate)}
+                className="px-3 py-1 text-xs text-tone-aaa hover:text-foreground transition-colors"
+              >
+                Restore template
+              </button>
             )}
-          </button>
+            <button
+              onClick={runCustom}
+              disabled={isRunningCustom}
+              className="px-3 py-1 text-xs font-medium text-accent hover:text-accent-hover disabled:opacity-40 disabled:cursor-not-allowed transition-colors flex items-center gap-1.5"
+            >
+              {isRunningCustom ? (
+                <>
+                  <div className="w-3 h-3 border-2 border-accent border-t-transparent rounded-full animate-spin" />
+                  Running
+                </>
+              ) : (
+                'Run Custom'
+              )}
+            </button>
+          </div>
         )}
       </div>
 
@@ -291,32 +304,17 @@ export default function TestPanel({
         </div>
       ) : (
         <div className="flex-1 flex flex-col overflow-hidden">
-          <textarea
-            ref={textareaRef}
-            value={customCode}
-            onChange={(e) => setCustomCode(e.target.value)}
-            onKeyDown={(e) => {
-              if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
-                e.preventDefault();
-                runCustom();
-              }
-              if (e.key === 'Tab') {
-                e.preventDefault();
-                const start = e.currentTarget.selectionStart;
-                const end = e.currentTarget.selectionEnd;
-                const val = e.currentTarget.value;
-                setCustomCode(val.substring(0, start) + '    ' + val.substring(end));
-                setTimeout(() => {
-                  if (textareaRef.current) {
-                    textareaRef.current.selectionStart = textareaRef.current.selectionEnd = start + 4;
-                  }
-                }, 0);
-              }
-            }}
-            spellCheck={false}
-            className="flex-1 min-h-[80px] p-3 font-mono text-xs bg-surface-0 text-foreground border-b border-border resize-none focus:outline-none"
-            placeholder={customTemplate}
-          />
+          <div className="flex-1 min-h-[80px] border-b border-border">
+            <Editor
+              file="custom_test"
+              code={customCode}
+              language={language}
+              readOnly={false}
+              settings={settings}
+              onChange={setCustomCode}
+              onRun={runCustom}
+            />
+          </div>
           {customOutput && (
             <div className="flex-1 overflow-auto p-3 space-y-2">
               {customOutput.stdout && (
