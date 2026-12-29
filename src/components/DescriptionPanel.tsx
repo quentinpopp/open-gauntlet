@@ -11,6 +11,7 @@ interface DescriptionPanelProps {
   activeTab: 'description' | 'rules' | 'settings';
   problem: Problem;
   currentLevel: number;
+  language: string;
   completedLevels: number[];
   settings: SessionSettings;
   onUpdateSettings: (settings: Partial<SessionSettings>) => void;
@@ -22,6 +23,7 @@ export default function DescriptionPanel({
   activeTab,
   problem,
   currentLevel,
+  language,
   completedLevels,
   settings,
   onUpdateSettings,
@@ -75,7 +77,7 @@ export default function DescriptionPanel({
           {/* Level content */}
           <div className="flex-1 overflow-auto p-4">
             {activeLevel && (
-              <Description title={activeLevel.title} markdown={activeLevel.description} />
+              <Description title={activeLevel.title} markdown={activeLevel.localized?.[language]?.description ?? activeLevel.description} />
             )}
           </div>
         </>

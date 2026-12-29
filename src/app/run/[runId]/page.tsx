@@ -390,6 +390,7 @@ export default function RunPage({
               activeTab={leftTab}
               problem={problem}
               currentLevel={session.currentLevel}
+              language={session.language}
               completedLevels={session.completedLevels}
               settings={settings}
               onUpdateSettings={(s) => dispatch({ type: 'UPDATE_SETTINGS', settings: s })}
@@ -441,6 +442,7 @@ export default function RunPage({
                 runId={state.runId}
                 code={session.code}
                 language={session.language}
+                settings={settings}
               />
             </Panel>
           </Group>

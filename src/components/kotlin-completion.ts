@@ -4,6 +4,7 @@ import type { Completion, TextEdit } from '@/lib/kotlin-lsp';
 // The parts of Monaco's types used here (monaco-editor's typings are not installed)
 type Position = { lineNumber: number; column: number };
 type Model = {
+  uri: { path: string };
   getValue(endOfLine: number): string;
   getEOL(): string;
   getOffsetAt(position: Position): number;
@@ -116,6 +117,8 @@ export function registerKotlinCompletion(monaco: Monaco) {
   monaco.languages.registerCompletionItemProvider('kotlin', {
     triggerCharacters: ['.'],
     async provideCompletionItems(model: Model, position: Position) {
+      // The server only knows the solution, not the custom test
+      if (!model.uri.path.includes('solution')) return { suggestions: [] };
       const code = text(monaco, model);
       const { items } = await post<{ items: Completion[] }>('/api/complete', {
         code,

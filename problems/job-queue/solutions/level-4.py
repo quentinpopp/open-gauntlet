@@ -10,9 +10,9 @@ class JobQueue:
         self.base_backoff = 5
         self.last_check_time = 0
 
-    def configure(self, max_attempts, base_backoff):
+    def configure(self, max_attempts, base_backoff_seconds):
         self.max_attempts = max_attempts
-        self.base_backoff = base_backoff
+        self.base_backoff = base_backoff_seconds
 
     def enqueue(self, job_id, payload, priority=0):
         if job_id in self.jobs:

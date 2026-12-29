@@ -1,6 +1,7 @@
 import fs from 'fs';
 import path from 'path';
 import { LANGUAGES, extensionOf } from './languages';
+import { localizeMarkdown } from './localize';
 import type { Problem, ProblemLevel, TestSuite, TestCase } from '@/types';
 
 const PROBLEMS_DIR = path.join(process.cwd(), 'problems');
@@ -71,6 +72,46 @@ function loadStarterCode(dir: string, languages: string[]): Record<string, strin
   return starterCode;
 }
 
+/** The first non-empty line after the heading. */
+function summaryOf(markdown: string): string {
+  const lines = markdown.split('\n');
+  const heading = lines.findIndex((l) => /^#\s+Level\s+\d+/.test(l));
+  if (heading < 0) return '';
+  return lines.slice(heading + 1).map((l) => l.trim()).find((l) => l && !l.startsWith('#')) ?? '';
+}
+
+/** Method name -> parameter names, from the most complete Python reference solution. */
+function pythonMethods(problem: Problem): Map<string, string[]> {
+  const solution = getSolutionCode(problem.id, problem.levels.length, 'python') ?? '';
+  return new Map(
+    Array.from(solution.matchAll(/^\s+def ([a-z]\w*)\(self\b,?\s*([^)]*)\)/gm), (m) => [
+      m[1],
+      m[2].split(',').map((p) => p.split(/[=:]/)[0].trim()).filter(Boolean),
+    ])
+  );
+}
+
+/** Add the level descriptions rewritten for each language of the problem. */
+export function localizeProblem(problem: Problem): Problem {
+  const methods = pythonMethods(problem);
+  return {
+    ...problem,
+    levels: problem.levels.map((level) => {
+      const localized: NonNullable<ProblemLevel['localized']> = {};
+      for (const language of problem.languages.filter((l) => l !== 'python')) {
+        const solution = getSolutionCode(problem.id, level.level, language) ?? '';
+        const description = localizeMarkdown(level.description, language, {
+          className: problem.className,
+          methods,
+          solution,
+        });
+        localized[language] = { description, summary: summaryOf(description) };
+      }
+      return { ...level, localized };
+    }),
+  };
+}
+
 function loadProblem(dir: string): Problem {
   const id = path.basename(dir);
   const meta: MetaJson = JSON.parse(
@@ -93,19 +134,7 @@ function loadProblem(dir: string): Problem {
     const headingMatch = description.match(/^#\s+Level\s+\d+:\s*(.+)/m);
     const levelTitle = headingMatch ? headingMatch[1].trim() : `Level ${level}`;
 
-    // Extract summary: first non-empty line after the heading
-    const lines = description.split('\n');
-    const headingIdx = lines.findIndex((l) => /^#\s+Level\s+\d+/.test(l));
-    let summary = '';
-    if (headingIdx >= 0) {
-      for (let j = headingIdx + 1; j < lines.length; j++) {
-        const trimmed = lines[j].trim();
-        if (trimmed && !trimmed.startsWith('#')) {
-          summary = trimmed;
-          break;
-        }
-      }
-    }
+    const summary = summaryOf(description);
 
     levels.push({
       level,

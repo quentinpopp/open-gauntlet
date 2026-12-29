@@ -134,6 +134,8 @@ Test cases use an operation-array format that mirrors how the real assessments w
 
 List the languages a problem supports in `meta.json`. What operation arrays can't express (expected errors, timing, threads) goes into a `"code"` object instead, with one test body per language.
 
+Write the level specs for Python only. For the other languages the app rewrites method names, values such as `None` and the example blocks (`src/lib/localize.ts`), using the parameter names of the Python reference solution and, for Rust, the signatures of the Rust one.
+
 See `problems/_template/` for the full reference format.
 
 ## Tech Stack

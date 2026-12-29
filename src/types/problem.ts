@@ -17,6 +17,8 @@ export interface ProblemLevel {
   summary: string; // first line after heading
   description: string; // markdown
   testCases: TestSuite;
+  /** summary and description rewritten for the other languages; Python's is the original */
+  localized?: Record<string, { summary: string; description: string }>;
 }
 
 export interface TestSuite {

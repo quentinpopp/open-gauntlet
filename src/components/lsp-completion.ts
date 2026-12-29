@@ -4,6 +4,7 @@ import type { Suggestion } from '@/lib/lsp';
 // The parts of Monaco's types used here (monaco-editor's typings are not installed)
 type Position = { lineNumber: number; column: number };
 type Model = {
+  uri: { path: string };
   getValue(endOfLine: number): string;
   getWordUntilPosition(position: Position): { word: string; startColumn: number };
 };
@@ -39,6 +40,8 @@ export function registerLspCompletion(monaco: Monaco, language: string) {
   monaco.languages.registerCompletionItemProvider(language, {
     triggerCharacters: language === 'rust' ? ['.', ':'] : ['.'],
     async provideCompletionItems(model: Model, position: Position) {
+      // The server only knows the solution, not the custom test
+      if (!model.uri.path.includes('solution')) return { suggestions: [] };
       const items = await complete({
         language,
         // The language server counts lines with \n, whatever the editor uses
