@@ -36,11 +36,11 @@ Things that differ from the level descriptions (which use Python's names): Java,
 
 ### Code completion (optional)
 
-Suggestions appear on Ctrl+Space, or while typing if **Autocomplete** is on in the settings. TypeScript works out of the box; the others use a language server:
+Suggestions appear on Ctrl+Space, or while typing if **Autocomplete** is on in the settings. TypeScript works out of the box; the others use a language server, which needs up to a minute after its first start before suggestions are complete:
 
 | Language | Install |
 |----------|---------|
-| Kotlin | unzip [kotlin-lsp](https://github.com/Kotlin/kotlin-lsp/releases) (alpha, about 370 MB) to `~/.open-gauntlet/kotlin-lsp`, or set `KOTLIN_LSP_HOME` |
+| Kotlin | unzip the *Standalone Kotlin LSP Archive* from [kotlin-lsp's release list](https://github.com/Kotlin/kotlin-lsp/blob/main/RELEASES.md) (pre-alpha, about 370 MB; tested with 271.6135.0) to `~/.open-gauntlet/kotlin-lsp`, or set `KOTLIN_LSP_HOME` |
 | Java | unpack [Eclipse JDT LS 1.60.0](https://download.eclipse.org/jdtls/milestones/1.60.0/) (the `.tar.gz`; newer snapshots need Java 25) to `~/.open-gauntlet/jdtls`, or set `JDTLS_HOME`. Needs JDK 21 |
 | Go | `go install golang.org/x/tools/gopls@latest` |
 | Rust | `rustup component add rust-analyzer rust-src` |
