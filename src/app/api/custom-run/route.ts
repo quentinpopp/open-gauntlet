@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { describeTypeScriptLine } from '@/lib/build';
 import { execute } from '@/lib/executor';
 import { extensionOf } from '@/lib/languages';
-import { getRun, saveCode, getRunDir } from '@/lib/runs';
+import { getRun, saveCode, getRunDir, withRunLock } from '@/lib/runs';
 import { writeFile } from 'node:fs/promises';
 import path from 'node:path';
 
@@ -27,20 +28,30 @@ export async function POST(request: NextRequest) {
   }
 
   try {
-    // Write solution code
-    await saveCode(runId, code, run.language);
+    const result = await withRunLock(runId, async () => {
+      // Write solution code
+      await saveCode(runId, code, run.language);
 
-    // Write custom test file
-    const runDir = getRunDir(runId);
-    const testFile = `custom_test.${extensionOf(run.language)}`;
-    await writeFile(path.join(runDir, testFile), testCode, 'utf-8');
+      // Write custom test file
+      const runDir = getRunDir(runId);
+      const testFile = `custom_test.${extensionOf(run.language)}`;
+      await writeFile(path.join(runDir, testFile), testCode, 'utf-8');
 
-    // Execute custom test
-    const result = await execute(run.language, testFile, runDir);
+      // Execute custom test
+      return execute(run.language, testFile, runDir);
+    });
+
+    // TypeScript runs solution and test as one file: name the test's own lines in stack traces
+    let { stderr } = result;
+    if (run.language === 'typescript') {
+      const solutionLines = code.split('\n').length;
+      stderr = stderr.replace(/\S*custom_test\.bundle\.ts:(\d+)(:\d+)?/g, (_, line) =>
+        describeTypeScriptLine(Number(line), solutionLines, 'custom_test'));
+    }
 
     return NextResponse.json({
       stdout: result.stdout,
-      stderr: result.stderr,
+      stderr,
       exitCode: result.exitCode,
       executionTime: result.executionTime,
       timedOut: result.timedOut,

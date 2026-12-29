@@ -3,6 +3,7 @@
 import { useState, useCallback, useRef } from 'react';
 import type { Problem, TestResult } from '@/types';
 import { methodName } from '@/lib/languages';
+import { parameterTypes, rustArguments } from '@/lib/harnesses/rust';
 
 interface TestPanelProps {
   problem: Problem;
@@ -38,11 +39,11 @@ function declare(name: string, value: string, language: string, mutable = false)
   return `let ${mutable ? 'mut ' : ''}${name} = ${value};`;
 }
 
-function reconstructOperations(operations: Operation[], className: string, language: string): string {
+function reconstructOperations(operations: Operation[], className: string, language: string, solution: string): string {
   return operations
     .map((op, i) => {
       if (op[0] === 'init') return declare(variableName(className, language), constructorCall(className, language), language, true);
-      const call = formatOperation(op, className, language);
+      const call = formatOperation(op, className, language, solution);
       if (i === operations.length - 1) return declare('result', call, language);
       return ['java', 'typescript', 'rust'].includes(language) ? call + ';' : call;
     })
@@ -90,10 +91,12 @@ function stringifyArg(val: unknown, language: string): string {
   return String(val);
 }
 
-function formatOperation(op: Operation, className: string, language: string): string {
+/** The solution is only read for Rust, whose arguments depend on the declared types. */
+function formatOperation(op: Operation, className: string, language: string, solution: string): string {
   const method = op[0] as string;
-  const args = op.slice(1).map((a) => stringifyArg(a, language)).join(', ');
   if (method === 'init') return constructorCall(className, language);
+  const types = language === 'rust' ? parameterTypes(solution, className, method) : null;
+  const args = (types ? rustArguments(op.slice(1), types) : op.slice(1).map((a) => stringifyArg(a, language))).join(', ');
   return `${variableName(className, language)}.${methodName(method, language)}(${args})`;
 }
 
@@ -264,6 +267,7 @@ export default function TestPanel({
               visibleTests={visibleTests}
               hiddenCount={hiddenCount}
               className={problem.className}
+              code={code}
               language={language}
               expanded={expanded}
               toggleExpand={toggleExpand}
@@ -277,6 +281,7 @@ export default function TestPanel({
               totalCount={totalCount}
               visibleTests={visibleTests}
               className={problem.className}
+              code={code}
               language={language}
               expanded={expanded}
               toggleExpand={toggleExpand}
@@ -346,6 +351,7 @@ function PreRunTests({
   hiddenCount,
   className,
   language,
+  code,
   expanded,
   toggleExpand,
 }: {
@@ -353,6 +359,7 @@ function PreRunTests({
   hiddenCount: number;
   className: string;
   language: string;
+  code: string;
   expanded: Set<number>;
   toggleExpand: (i: number) => void;
 }) {
@@ -381,7 +388,7 @@ function PreRunTests({
               <div className="px-2.5 pb-2.5">
                 <p className="text-[10px] font-mono text-tone-666 uppercase mb-1">Input</p>
                 <pre className="font-mono text-xs text-foreground-secondary bg-surface-1 border border-border-subtle p-2 overflow-x-auto">
-                  {tc.code?.[language] ?? reconstructOperations(tc.operations, className, language)}
+                  {tc.code?.[language] ?? reconstructOperations(tc.operations, className, language, code)}
                 </pre>
               </div>
             )}
@@ -401,6 +408,7 @@ function TestResults({
   visibleTests,
   className,
   language,
+  code,
   expanded,
   toggleExpand,
   executionTime,
@@ -413,6 +421,7 @@ function TestResults({
   visibleTests: import('@/types').TestCase[];
   className: string;
   language: string;
+  code: string;
   expanded: Set<number>;
   toggleExpand: (i: number) => void;
   executionTime: number | null;
@@ -470,7 +479,7 @@ function TestResults({
                   <div>
                     <p className="text-[10px] font-mono text-tone-666 uppercase mb-1">Input</p>
                     <pre className="font-mono text-xs text-foreground-secondary bg-surface-1 border border-border-subtle p-2 overflow-x-auto">
-                      {matchedTest.code?.[language] ?? reconstructOperations(matchedTest.operations, className, language)}
+                      {matchedTest.code?.[language] ?? reconstructOperations(matchedTest.operations, className, language, code)}
                     </pre>
                   </div>
                 )}
@@ -551,7 +560,7 @@ function TestResults({
               </div>
               {result.mismatchOperation && (
                 <pre className="font-mono text-xs text-foreground-secondary bg-surface-1 border border-border-subtle p-2 ml-5 mt-1 overflow-x-auto">
-                  {formatOperation(result.mismatchOperation, className, language)}
+                  {formatOperation(result.mismatchOperation, className, language, code)}
                 </pre>
               )}
               {result.mismatchExpected != null && (

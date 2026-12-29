@@ -1,9 +1,10 @@
-import { spawn, type ChildProcessWithoutNullStreams } from 'node:child_process';
+import { execFile, spawn, type ChildProcessWithoutNullStreams } from 'node:child_process';
 import { existsSync, readdirSync } from 'node:fs';
 import { mkdir, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { promisify } from 'node:util';
 import { findGo, findRustTool, findTool } from './build';
 import { findJava } from './kotlin';
 import { LanguageServerProcess, type LspMessage } from './lsp-process';
@@ -43,13 +44,15 @@ interface LspItem {
   additionalTextEdits?: TextEdit[];
 }
 
+type Command = { command: string; args: string[] };
+
 interface Server {
   languageId: string;
   /** The files of a one-file project; the value of the document is sent over the protocol. */
   files: Record<string, string>;
   document: string;
   /** Returns null if the server is not installed. */
-  command(): { command: string; args: string[] } | null;
+  command(): Command | null | Promise<Command | null>;
   /** True for the notification that says the project is loaded; absent: no need to wait. */
   isLoaded?(message: LspMessage): boolean;
   options?: object;
@@ -59,6 +62,28 @@ function installed(command: string): boolean {
   return command !== path.basename(command) || (process.env.PATH || '').split(path.delimiter).some(
     (dir) => dir && ['', '.exe'].some((ext) => existsSync(path.join(dir, command + ext)))
   );
+}
+
+const RETRY_AFTER_MS = 60_000;
+let analyzerCheck: { works: Promise<boolean>; at: number; failed: boolean } | undefined;
+
+/**
+ * rustup puts a rust-analyzer proxy on the disk even without the component, so
+ * only running it tells. A failure is remembered for a while.
+ */
+function rustAnalyzerWorks(command: string): Promise<boolean> {
+  if (!analyzerCheck || (analyzerCheck.failed && Date.now() - analyzerCheck.at > RETRY_AFTER_MS)) {
+    const check = { at: Date.now(), failed: false, works: Promise.resolve(false) };
+    check.works = promisify(execFile)(command, ['--version'], { timeout: 20_000 }).then(
+      () => true,
+      () => {
+        check.failed = true;
+        return false;
+      }
+    );
+    analyzerCheck = check;
+  }
+  return analyzerCheck.works;
 }
 
 function findJdtls(): { command: string; args: string[] } | null {
@@ -99,9 +124,9 @@ const SERVERS: Record<string, Server> = {
     languageId: 'rust',
     files: { 'Cargo.toml': '[package]\nname = "solution"\nversion = "0.1.0"\nedition = "2021"\n\n[lib]\npath = "solution.rs"\n' },
     document: 'solution.rs',
-    command() {
+    async command() {
       const analyzer = findRustTool('rust-analyzer');
-      return installed(analyzer) ? { command: analyzer, args: [] } : null;
+      return (await rustAnalyzerWorks(analyzer)) ? { command: analyzer, args: [] } : null;
     },
     isLoaded: (m) => m.method === 'experimental/serverStatus' && m.params?.quiescent === true,
     // No builds in the background, only completion is used
@@ -211,7 +236,7 @@ async function start(language: string, command: { command: string; args: string[
 /** Returns null if there is no language server for this language or it is not installed. */
 export async function getCompletionServer(language: string): Promise<CompletionServer | null> {
   if (!Object.hasOwn(SERVERS, language)) return null;
-  const command = SERVERS[language].command();
+  const command = await SERVERS[language].command();
   if (!command) return null;
 
   const servers = (store.completionServers ??= {});

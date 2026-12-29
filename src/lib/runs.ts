@@ -326,3 +326,20 @@ export async function calculateScore(runId: string, totalLevels: number): Promis
     levelResults,
   };
 }
+
+// Kept on globalThis so that all API routes share it
+const locks = ((globalThis as unknown as { runLocks?: Map<string, Promise<unknown>> }).runLocks ??= new Map());
+
+/**
+ * Run one build and execution at a time per run: they share the files in the run
+ * directory, and Run Tests, Submit and Run Custom can be clicked while another
+ * of them is still working.
+ */
+export function withRunLock<T>(runId: string, task: () => Promise<T>): Promise<T> {
+  const result = (locks.get(runId) ?? Promise.resolve()).then(task);
+  const settled = result.catch(() => {}).then(() => {
+    if (locks.get(runId) === settled) locks.delete(runId);
+  });
+  locks.set(runId, settled);
+  return result;
+}

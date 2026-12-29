@@ -66,7 +66,9 @@ async function compile(
 async function buildJava(base: string, cwd: string): Promise<Build> {
   const java = findJava();
   const javac = java === 'java' ? 'javac' : path.join(path.dirname(java), 'javac' + EXE);
-  const out = path.join(cwd, '.java');
+  // One folder per entry file: a custom run may overlap with a test run
+  const classes = `.java-${base}`;
+  const out = path.join(cwd, classes);
   // Never run stale classes if this compile fails
   await rm(out, { recursive: true, force: true });
   await mkdir(out, { recursive: true });
@@ -80,23 +82,33 @@ async function buildJava(base: string, cwd: string): Promise<Build> {
 
   const error = await compile(
     javac,
-    ['-encoding', 'UTF-8', '-nowarn', '-d', '.java', path.join('.java', 'solution.java'), `${base}.java`],
+    ['-encoding', 'UTF-8', '-nowarn', '-d', classes, path.join(classes, 'solution.java'), `${base}.java`],
     cwd,
     'Could not find javac. Install a JDK (17 or newer) and set JAVA_HOME or add it to your PATH.'
   );
   return {
     command: java,
-    args: ['-Dfile.encoding=UTF-8', '-Dstdout.encoding=UTF-8', '-Dstderr.encoding=UTF-8', '-cp', '.java',
+    args: ['-Dfile.encoding=UTF-8', '-Dstdout.encoding=UTF-8', '-Dstderr.encoding=UTF-8', '-cp', classes,
       base === 'harness' ? 'Harness' : 'CustomTest'],
-    error: error?.replaceAll('.java' + path.sep, ''),
+    error: error?.replaceAll(classes + path.sep, ''),
   };
+}
+
+/** Where a line of the concatenated file is in the user's own files. */
+export function describeTypeScriptLine(line: number, solutionLines: number, base: string): string {
+  if (line <= solutionLines) return `line ${line}`;
+  // What follows the solution is the custom test, or the harness after an unclosed bracket
+  return base === 'custom_test'
+    ? `test code line ${line - solutionLines}`
+    : 'end of solution.ts (check for an unclosed bracket)';
 }
 
 /** Types are stripped, not checked: the editor already underlines type errors. */
 async function buildTypeScript(base: string, cwd: string): Promise<Build> {
   // One file, solution first, so that its line numbers stay the same
+  const solution = await readFile(path.join(cwd, 'solution.ts'), 'utf-8');
   const source =
-    (await readFile(path.join(cwd, 'solution.ts'), 'utf-8')) +
+    solution +
     '\n' +
     (await readFile(path.join(cwd, `${base}.ts`), 'utf-8'));
   const bundle = `${base}.bundle.ts`;
@@ -110,9 +122,11 @@ async function buildTypeScript(base: string, cwd: string): Promise<Build> {
       inlineSources: true,
     },
   });
+  const solutionLines = solution.split('\n').length;
   const errors = (result.diagnostics ?? []).map((d) => {
-    const line = d.file && d.start !== undefined ? d.file.getLineAndCharacterOfPosition(d.start).line + 1 : '?';
-    return `line ${line}: ${ts.flattenDiagnosticMessageText(d.messageText, '\n')}`;
+    const line = d.file && d.start !== undefined ? d.file.getLineAndCharacterOfPosition(d.start).line + 1 : null;
+    const where = line === null ? 'solution.ts' : describeTypeScriptLine(line, solutionLines, base);
+    return `${where}: ${ts.flattenDiagnosticMessageText(d.messageText, '\n')}`;
   });
   const output = `${base}.bundle.js`;
   await writeFile(path.join(cwd, output), result.outputText);

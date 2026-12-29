@@ -201,14 +201,14 @@ export function userOutput(stdout: string): string {
 export function explainFailure(
   language: string,
   testCases: TestCase[],
-  result: { stderr: string; timedOut: boolean }
+  result: { stderr: string; timedOut: boolean; compileFailed?: boolean }
 ): string {
   if (result.timedOut) {
     return 'Time limit exceeded: the tests were stopped before they finished. ' +
       'Look for code that is too slow for the input size, an endless loop or a deadlock.';
   }
   // Tests written as code are compiled together with the solution and call it directly
-  if (language !== 'python' && testCases.some((tc) => tc.code) && /harness\.(kt|java|go|rs)/.test(result.stderr)) {
+  if (result.compileFailed && testCases.some((tc) => tc.code) && /harness\.(kt|java|go|rs)/.test(result.stderr)) {
     return 'The tests do not compile against your solution. All methods of this level must exist ' +
       'with the names and types shown in the starter code.\n\n' + result.stderr;
   }

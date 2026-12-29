@@ -54,6 +54,8 @@ export interface ExecuteResult {
   exitCode: number;
   executionTime: number;
   timedOut: boolean;
+  /** The program was never started because it did not compile. */
+  compileFailed?: boolean;
 }
 
 /**
@@ -73,7 +75,8 @@ export async function execute(
   if (isCompiled(language)) {
     const built = await build(language, filePath, cwd);
     if (built.error) {
-      return { stdout: '', stderr: built.error, exitCode: 1, executionTime: Date.now() - startTime, timedOut: false };
+      return { stdout: '', stderr: built.error, exitCode: 1, executionTime: Date.now() - startTime, timedOut: false,
+        compileFailed: true };
     }
     ({ command: binary, args } = built);
   } else {
