@@ -1,9 +1,10 @@
 import { execFile } from 'node:child_process';
 import { existsSync, readdirSync, realpathSync } from 'node:fs';
-import { rm } from 'node:fs/promises';
+import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { promisify } from 'node:util';
+import { compileWithDaemon, isDaemonRunning } from './kotlin-daemon';
 
 const execFileAsync = promisify(execFile);
 
@@ -95,33 +96,89 @@ export async function buildKotlin(entryFile: string, cwd: string): Promise<Kotli
   // Never run a stale jar if this compile fails
   await rm(path.join(cwd, jar), { force: true });
 
+  // The libraries are used where they are instead of being copied into every jar
+  const libraries = ['kotlin-stdlib.jar', 'kotlin-reflect.jar'].map((lib) => path.join(home, 'lib', lib));
   const build: KotlinBuild = {
     command: java,
-    args: ['-Dfile.encoding=UTF-8', '-Dstdout.encoding=UTF-8', '-Dstderr.encoding=UTF-8', '-cp', jar, mainClass],
+    args: [
+      '-Dfile.encoding=UTF-8', '-Dstdout.encoding=UTF-8', '-Dstderr.encoding=UTF-8',
+      '-cp', [jar, ...libraries].join(path.delimiter), mainClass,
+    ],
   };
 
+  const error = await compileKotlin(java, home, cwd, ['solution.kt', entryFile], jar);
+  if (error !== undefined) build.error = error.replaceAll(cwd + path.sep, '');
+
+  return build;
+}
+
+const compilerJar = (home: string) => path.join(home, 'lib', 'kotlin-compiler.jar');
+
+const compilerArgs = (home: string, sources: string[], jar: string) => [
+  '-kotlin-home', home,
+  ...sources,
+  '-nowarn',
+  '-d', jar,
+];
+
+/** Compile with the server; null if there is none to use. */
+function compileWithServer(java: string, home: string, cwd: string, sources: string[], jar: string) {
+  // Absolute paths, because the server has its own working directory
+  const absolute = (name: string) => path.resolve(cwd, name);
+  const args = compilerArgs(home, sources.map(absolute), absolute(jar));
+  return compileWithDaemon(java, compilerJar(home), args, COMPILE_TIMEOUT_MS);
+}
+
+/** Compile into a jar; returns the compiler's messages if that fails. */
+async function compileKotlin(
+  java: string,
+  home: string,
+  cwd: string,
+  sources: string[],
+  jar: string
+): Promise<string | undefined> {
+  const result = await compileWithServer(java, home, cwd, sources, jar);
+  if (result) return result.ok ? undefined : result.output;
+
+  // Without the server, start the compiler just for this run
   try {
-    await execFileAsync(
-      java,
-      [
-        '-jar', path.join(home, 'lib', 'kotlin-compiler.jar'),
-        '-kotlin-home', home,
-        'solution.kt', entryFile,
-        '-include-runtime',
-        '-nowarn',
-        '-d', jar,
-      ],
-      { cwd, timeout: COMPILE_TIMEOUT_MS, maxBuffer: 10 * 1024 * 1024 }
-    );
+    await execFileAsync(java, ['-jar', compilerJar(home), ...compilerArgs(home, sources, jar)], {
+      cwd,
+      timeout: COMPILE_TIMEOUT_MS,
+      maxBuffer: 10 * 1024 * 1024,
+    });
   } catch (err) {
     const e = err as { code?: number | string; stderr?: string; killed?: boolean };
     if (e.code === 'ENOENT') {
       throw new Error('Could not find java. Install a JDK (17 or newer) and set JAVA_HOME or add it to your PATH.');
     }
-    build.error = e.killed
-      ? 'Kotlin compilation timed out.'
-      : (e.stderr || String(err)).replaceAll(cwd + path.sep, '');
+    return e.killed ? 'Kotlin compilation timed out.' : e.stderr || String(err);
   }
+}
 
-  return build;
+// The warm-up in progress. Kept on globalThis so that all API routes share it.
+const warming = globalThis as unknown as { kotlinWarmUp?: Promise<void> };
+
+/**
+ * Start the compiler server and let it compile something small, so that the
+ * first Run of a session doesn't wait for it. Never rejects.
+ */
+export function warmUpKotlin(): Promise<void> {
+  if (isDaemonRunning()) return Promise.resolve();
+  warming.kotlinWarmUp ??= compileSample()
+    // A missing JDK or compiler is reported by the first Run
+    .catch(() => {})
+    .finally(() => (warming.kotlinWarmUp = undefined));
+  return warming.kotlinWarmUp;
+}
+
+async function compileSample(): Promise<void> {
+  const dir = await mkdtemp(path.join(os.tmpdir(), 'open-gauntlet-kotlin-'));
+  try {
+    await writeFile(path.join(dir, 'warmup.kt'), 'fun main() { println(listOf(1, 2).map { it * 2 }) }\n');
+    // Only for the server: without one there is nothing to warm up
+    await compileWithServer(findJava(), findKotlinHome(), dir, ['warmup.kt'], 'warmup.jar');
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
 }

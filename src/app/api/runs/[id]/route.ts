@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getRun, updateRun, deleteRun, listSubmissions, calculateScore, readCode } from '@/lib/runs';
 import { getProblemById } from '@/lib/problems';
+import { warmUpKotlin } from '@/lib/kotlin';
 
 // GET /api/runs/{id} — Get run details + submissions + computed score
 export async function GET(
@@ -13,6 +14,9 @@ export async function GET(
   if (!run) {
     return NextResponse.json({ error: 'Run not found' }, { status: 404 });
   }
+
+  // A resumed session gets a warm compiler, too
+  if (run.language === 'kotlin') void warmUpKotlin();
 
   const submissions = await listSubmissions(id);
   const savedCode = await readCode(id, run.language);

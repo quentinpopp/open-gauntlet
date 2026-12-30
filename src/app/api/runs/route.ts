@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { warmUpKotlin } from '@/lib/kotlin';
 import { createRun, listRuns } from '@/lib/runs';
 
 // POST /api/runs — Create a new run
@@ -19,6 +20,7 @@ export async function POST(request: NextRequest) {
 
   try {
     const run = await createRun(problemId, language, timeLimitMinutes ?? 90);
+    if (language === 'kotlin') void warmUpKotlin();
     return NextResponse.json(run, { status: 201 });
   } catch (err) {
     const message = err instanceof Error ? err.message : 'Failed to create run';
