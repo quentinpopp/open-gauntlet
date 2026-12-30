@@ -1,6 +1,5 @@
-// Test cases use snake_case names (see the level description); the methods
-// are camelCase here. Later levels may add arguments: add overloads for them,
-// and use Integer where a value can be null.
+// Later levels may add arguments: add overloads for them, and use Integer
+// where a value can be null.
 
 /** A key-field-value store: each key holds multiple (field, value) pairs. */
 class InMemoryDatabase {

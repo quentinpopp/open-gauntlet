@@ -1,6 +1,4 @@
-// Test cases use snake_case names (see the level description); the methods
-// are PascalCase here. Later levels may add arguments: declare them variadic
-// (timestamp ...int). Return nil where the level says None.
+// Later levels may add arguments: declare them variadic (timestamp ...int).
 
 package main
 
@@ -17,12 +15,12 @@ func (p *PayrollTracker) AddWorker(workerID string, position string, compensatio
 	panic("not implemented")
 }
 
-// Register: Record an entry or exit. Returns "registered", or null if not found.
+// Register: Record an entry or exit. Returns "registered", or nil if not found.
 func (p *PayrollTracker) Register(workerID string, timestamp int) *string {
 	panic("not implemented")
 }
 
-// GetTotal: Total time in the office, or null if not found.
+// GetTotal: Total time in the office, or nil if not found.
 func (p *PayrollTracker) GetTotal(workerID string) *int {
 	panic("not implemented")
 }

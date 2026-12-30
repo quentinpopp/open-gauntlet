@@ -15,7 +15,7 @@ impl CloudStorage {
         todo!()
     }
 
-    /// Return the file size, or null if not found.
+    /// Return the file size, or None if not found.
     fn get_file_size(&self, name: &str) -> Option<i64> {
         todo!()
     }

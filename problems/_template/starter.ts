@@ -1,5 +1,4 @@
-// Test cases use snake_case names (see the level description); the methods
-// are camelCase here. Later levels may add arguments: make them optional.
+// Later levels may add arguments: make them optional.
 
 /** Replace with the class your problem asks for. */
 class Solution {

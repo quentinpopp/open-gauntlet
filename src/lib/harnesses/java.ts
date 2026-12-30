@@ -244,12 +244,18 @@ ${[...new Set(testCases.flatMap((tc) => tc.operations.map((op) => String(op[0]))
     }
 
     public static void main(String[] args) {
-        List<String> results = new ArrayList<>();
+        List<java.util.function.Supplier<String>> tests = new ArrayList<>();
 ${testCases.map((tc, i) => tc.code
-  ? `        results.add(run(new Object[0][], Harness::test${i}));`
-  : `        results.add(run(operations${i}(), null));`).join('\n')}
-        System.out.println("__HARNESS_RESULT__");
-        System.out.println("[" + String.join(",", results) + "]");
+  ? `        tests.add(() -> run(new Object[0][], Harness::test${i}));`
+  : `        tests.add(() -> run(operations${i}(), null));`).join('\n')}
+        String first = System.getenv("GAUNTLET_FIRST_TEST");
+        for (int i = first == null ? 0 : Integer.parseInt(first); i < tests.size(); i++) {
+            System.out.println("\\n__HARNESS_TEST__ " + i);
+            System.out.flush();
+            String result = tests.get(i).get();
+            System.out.println("\\n__HARNESS_RESULT__ " + i + " " + result);
+            System.out.flush();
+        }
     }
 }
 `;

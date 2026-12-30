@@ -15,17 +15,17 @@ impl TransactionProcessor {
         todo!()
     }
 
-    /// Add amount to the balance. Returns the new balance, or null if not found.
+    /// Add amount to the balance. Returns the new balance, or None if not found.
     fn deposit(&mut self, account_id: &str, amount: i64) -> Option<i64> {
         todo!()
     }
 
-    /// True on success, false on insufficient funds, null if an account is not found.
+    /// True on success, false on insufficient funds, None if an account is not found.
     fn transfer(&mut self, from_id: &str, to_id: &str, amount: i64) -> Option<bool> {
         todo!()
     }
 
-    /// Return the current balance, or null if not found.
+    /// Return the current balance, or None if not found.
     fn get_balance(&self, account_id: &str) -> Option<i64> {
         todo!()
     }

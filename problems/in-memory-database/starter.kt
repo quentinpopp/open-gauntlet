@@ -1,5 +1,3 @@
-// Test cases use snake_case names (see the level description); both
-// add_file and addFile style method names are accepted.
 // Later levels may add arguments: give new parameters default values.
 
 /** A key-field-value store. Each string key holds multiple (field, value) pairs. */

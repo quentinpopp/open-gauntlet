@@ -1,5 +1,3 @@
-// Test cases use snake_case names (see the level description); both
-// add_file and addFile style method names are accepted.
 // Later levels may add arguments: give new parameters default values.
 
 /** Track worker check-in/check-out times and compute hours worked. */

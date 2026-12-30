@@ -15,7 +15,7 @@ impl InMemoryDatabase {
         todo!()
     }
 
-    /// The value of field in the record at key, or null if not found.
+    /// The value of field in the record at key, or None if not found.
     fn get(&self, key: &str, field: &str) -> Option<String> {
         todo!()
     }

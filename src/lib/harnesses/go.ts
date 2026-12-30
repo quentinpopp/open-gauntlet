@@ -222,7 +222,8 @@ var __solutionLine = __regexp.MustCompile(\`solution\\.go:(\\d+)\`)
 func __run(operations [][]any, codeTest func()) (result __result) {
 	result.Actuals = []__json.RawMessage{}
 	console := __os.Stdout
-	captured, err := __os.CreateTemp("", "stdout")
+	// Always the same file: a test that is stopped can't clean up
+	captured, err := __os.Create("harness.stdout")
 	if err != nil {
 		panic(err)
 	}
@@ -261,15 +262,19 @@ func __run(operations [][]any, codeTest func()) (result __result) {
 }
 
 func main() {
-	results := []__result{
-${testCases.map((tc, i) => tc.code ? `		__run(nil, __test${i}),` : `		__run(__operations${i}(), nil),`).join('\n')}
+	tests := []func() __result{
+${testCases.map((tc, i) => tc.code ? `		func() __result { return __run(nil, __test${i}) },` : `		func() __result { return __run(__operations${i}(), nil) },`).join('\n')}
 	}
-	encoded, err := __json.Marshal(results)
-	if err != nil {
-		panic(err)
+	first := 0
+	fmt.Sscan(__os.Getenv("GAUNTLET_FIRST_TEST"), &first)
+	for i := first; i < len(tests); i++ {
+		fmt.Printf("\\n__HARNESS_TEST__ %d\\n", i)
+		encoded, err := __json.Marshal(tests[i]())
+		if err != nil {
+			panic(err)
+		}
+		fmt.Printf("\\n__HARNESS_RESULT__ %d %s\\n", i, encoded)
 	}
-	fmt.Println("__HARNESS_RESULT__")
-	fmt.Println(string(encoded))
 }
 `;
 }

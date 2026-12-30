@@ -1,5 +1,4 @@
-// Test cases use snake_case names (see the level description); the methods
-// are camelCase here. Later levels may add arguments: make them optional.
+// Later levels may add arguments: make them optional.
 
 /** A flat file storage system. Files have names and sizes and share one namespace. */
 class CloudStorage {

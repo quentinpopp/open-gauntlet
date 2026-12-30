@@ -8,7 +8,8 @@
     "dev": "next dev -H 127.0.0.1",
     "build": "next build",
     "start": "next start -H 127.0.0.1",
-    "lint": "eslint"
+    "lint": "eslint",
+    "test": "vitest run"
   },
   "dependencies": {
     "@monaco-editor/react": "^4.7.0",
@@ -17,16 +18,18 @@
     "react-dom": "19.2.4",
     "react-markdown": "^10.1.0",
     "react-resizable-panels": "^4.7.4",
+    "rehype-highlight": "^7.0.2",
     "remark-gfm": "^4.0.1",
     "typescript": "^5"
   },
   "devDependencies": {
     "@tailwindcss/postcss": "^4",
-    "@types/node": "^20",
+    "@types/node": "22.20.8",
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "eslint": "^9",
     "eslint-config-next": "16.5.3",
-    "tailwindcss": "^4"
+    "tailwindcss": "^4",
+    "vitest": "5.1.2"
   }
 }

@@ -58,6 +58,31 @@ export interface ExecuteResult {
   compileFailed?: boolean;
 }
 
+export interface Program {
+  command: string;
+  args: string[];
+  env: NodeJS.ProcessEnv;
+}
+
+/** Compile the file if its language needs it, and say how to start it. */
+export async function prepare(
+  language: string,
+  filePath: string,
+  cwd: string
+): Promise<{ program: Program } | { compileError: string }> {
+  const env = { ...process.env };
+  if (isCompiled(language)) {
+    const { command, args, error } = await build(language, filePath, cwd);
+    return error ? { compileError: error } : { program: { command, args, env } };
+  }
+  // Python-specific: prevent output buffering
+  if (language === 'python') {
+    env.PYTHONUNBUFFERED = '1';
+    env.PYTHONDONTWRITEBYTECODE = '1';
+  }
+  return { program: { command: await detectRuntime(language), args: [filePath], env } };
+}
+
 /**
  * Execute a file using the appropriate language runtime.
  * Runs in the given working directory.
@@ -69,30 +94,15 @@ export async function execute(
   timeoutMs: number = 30000
 ): Promise<ExecuteResult> {
   const startTime = Date.now();
-
-  let binary: string;
-  let args = [filePath];
-  if (isCompiled(language)) {
-    const built = await build(language, filePath, cwd);
-    if (built.error) {
-      return { stdout: '', stderr: built.error, exitCode: 1, executionTime: Date.now() - startTime, timedOut: false,
-        compileFailed: true };
-    }
-    ({ command: binary, args } = built);
-  } else {
-    binary = await detectRuntime(language);
+  const prepared = await prepare(language, filePath, cwd);
+  if ('compileError' in prepared) {
+    return { stdout: '', stderr: prepared.compileError, exitCode: 1, executionTime: Date.now() - startTime,
+      timedOut: false, compileFailed: true };
   }
-
-  const env = { ...process.env };
-
-  // Python-specific: prevent output buffering
-  if (language === 'python') {
-    env.PYTHONUNBUFFERED = '1';
-    env.PYTHONDONTWRITEBYTECODE = '1';
-  }
+  const { command, args, env } = prepared.program;
 
   try {
-    const { stdout, stderr } = await execFileAsync(binary, args, {
+    const { stdout, stderr } = await execFileAsync(command, args, {
       cwd,
       timeout: timeoutMs,
       maxBuffer: 10 * 1024 * 1024, // 10MB

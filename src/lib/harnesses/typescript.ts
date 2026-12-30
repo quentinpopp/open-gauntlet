@@ -66,7 +66,20 @@ ${tests}
 
 const __fs = require('fs');
 const __solutionLines: number = __fs.readFileSync('solution.ts', 'utf-8').split('\\n').length;
-const __results = __tests.map((test) => {
+// Written at once, even if an endless loop follows
+function __report(text: string) {
+  let data = Buffer.from('\\n' + text + '\\n');
+  while (data.length > 0) {
+    try {
+      data = data.subarray(__fs.writeSync(1, data));
+    } catch (error: any) {
+      if (error.code !== 'EAGAIN') throw error;
+    }
+  }
+}
+for (let __index = Number(process.env.GAUNTLET_FIRST_TEST ?? 0); __index < __tests.length; __index++) {
+  const test = __tests[__index];
+  __report('__HARNESS_TEST__ ' + __index);
   const write = process.stdout.write;
   let stdout = '';
   process.stdout.write = ((chunk: any) => {
@@ -98,8 +111,7 @@ const __results = __tests.map((test) => {
     process.stdout.write = write;
     console.error = console.warn = error;
   }
-  return { actuals, error: failure, stdout };
-});
-process.stdout.write('__HARNESS_RESULT__\\n' + JSON.stringify(__results) + '\\n');
+  __report('__HARNESS_RESULT__ ' + __index + ' ' + JSON.stringify({ actuals, error: failure, stdout }));
+}
 `;
 }

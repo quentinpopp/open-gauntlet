@@ -1,0 +1,75 @@
+name: Tests
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  app:
+    name: Types and build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx tsc --noEmit
+      - run: npm run build
+
+  languages:
+    name: ${{ matrix.language }} (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+        language: [python, typescript, java, kotlin, go, rust]
+    env:
+      TEST_LANGUAGES: ${{ matrix.language }}
+      KOTLIN_VERSION: 2.5.0
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+          cache: npm
+      - if: matrix.language == 'python'
+        uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - if: matrix.language == 'java' || matrix.language == 'kotlin'
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 21
+      - if: matrix.language == 'go'
+        uses: actions/setup-go@v6
+        with:
+          go-version: stable
+          cache: false
+      - if: matrix.language == 'kotlin'
+        name: Install the Kotlin compiler
+        run: |
+          curl -fsSL --retry 3 -o "$RUNNER_TEMP/kotlinc.zip" \
+            "https://github.com/JetBrains/kotlin/releases/download/v$KOTLIN_VERSION/kotlin-compiler-$KOTLIN_VERSION.zip"
+          # The Windows image has no unzip
+          (cd "$RUNNER_TEMP" && jar xf kotlinc.zip)
+          echo "KOTLIN_HOME=$RUNNER_TEMP/kotlinc" >> "$GITHUB_ENV"
+      # rustc is part of the runner images
+      - run: npm ci
+      - run: npm test

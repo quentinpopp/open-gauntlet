@@ -77,7 +77,11 @@ export default function DescriptionPanel({
           {/* Level content */}
           <div className="flex-1 overflow-auto p-4">
             {activeLevel && (
-              <Description title={activeLevel.title} markdown={activeLevel.localized?.[language]?.description ?? activeLevel.description} />
+              <Description
+                title={activeLevel.title}
+                markdown={activeLevel.localized?.[language]?.description ?? activeLevel.description}
+                language={language}
+              />
             )}
           </div>
         </>

@@ -1,10 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
 import type { TestResult } from '@/types';
-import { execute } from '@/lib/executor';
-import { extensionOf } from '@/lib/languages';
-import { getRun, saveCode, writeHarness, getRunDir, withRunLock } from '@/lib/runs';
+import { getRun, saveCode, getRunDir, withRunLock } from '@/lib/runs';
 import { getProblemById } from '@/lib/problems';
-import { explainFailure, generateHarness, parseHarnessOutput, userOutput } from '@/lib/harness';
+import { runTests } from '@/lib/test-runner';
 
 /**
  * POST /api/run — Run visible tests only (no hidden tests, no submission record).
@@ -45,31 +43,13 @@ export async function POST(request: NextRequest) {
       // Write code to disk
       await saveCode(runId, code, run.language);
 
-      const harnessContent = generateHarness(run.language, problem.className, visibleTests, code);
-      await writeHarness(runId, harnessContent, run.language);
-
-      const ext = extensionOf(run.language);
-      return execute(run.language, `harness.${ext}`, getRunDir(runId));
+      return runTests(run.language, problem.className, visibleTests, code, getRunDir(runId));
     });
 
-    // Extract user stdout (before harness marker)
-    const userStdout = userOutput(result.stdout);
-
-    const harnessResults = parseHarnessOutput(result.stdout, run.language, visibleTests);
-
-    if (!harnessResults) {
-      return NextResponse.json({
-        stdout: userStdout,
-        stderr: explainFailure(run.language, visibleTests, result),
-        exitCode: result.exitCode,
-        executionTime: result.executionTime,
-        timedOut: result.timedOut,
-        results: null,
-      });
-    }
+    if (!result.results) return NextResponse.json(result);
 
     // Map results (all visible, no hidden masking needed)
-    const results: TestResult[] = harnessResults.map((r) => ({
+    const results: TestResult[] = result.results.map((r) => ({
       name: r.name,
       passed: r.passed,
       expected: r.expected,
@@ -83,7 +63,7 @@ export async function POST(request: NextRequest) {
     }));
 
     return NextResponse.json({
-      stdout: userStdout,
+      stdout: result.stdout,
       stderr: result.stderr,
       exitCode: result.exitCode,
       executionTime: result.executionTime,

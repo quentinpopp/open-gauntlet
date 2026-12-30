@@ -72,12 +72,13 @@ function loadStarterCode(dir: string, languages: string[]): Record<string, strin
   return starterCode;
 }
 
-/** The first non-empty line after the heading. */
+/** The first non-empty line after the heading, as plain text. */
 function summaryOf(markdown: string): string {
   const lines = markdown.split('\n');
   const heading = lines.findIndex((l) => /^#\s+Level\s+\d+/.test(l));
   if (heading < 0) return '';
-  return lines.slice(heading + 1).map((l) => l.trim()).find((l) => l && !l.startsWith('#')) ?? '';
+  const summary = lines.slice(heading + 1).map((l) => l.trim()).find((l) => l && !l.startsWith('#')) ?? '';
+  return summary.replace(/\*\*|`/g, '');
 }
 
 /** Method name -> parameter names, from the Python reference solutions of all levels. */
@@ -240,6 +241,7 @@ export function stripHiddenTests(problem: Problem): Problem {
       testCases: {
         visible: level.testCases.visible,
         hidden: [], // hide hidden tests from client
+        hiddenCount: level.testCases.hidden.length,
       },
     })),
   };
