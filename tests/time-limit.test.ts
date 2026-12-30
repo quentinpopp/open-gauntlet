@@ -45,6 +45,8 @@ describe.each(languages)('%s', (language) => {
 });
 
 test('gives up when everything hangs', async () => {
+  // The first start of Python on a fresh Windows machine can take many seconds
+  await runLevel('python', problem.className, solutionOf(problem, level, 'python'), [others[0]]);
   const hanging = Array.from({ length: 8 }, () => uses('transfer')[0]);
   const { results, executionTime } = await runLevel('python', problem.className, sabotaged('python', 'hang'), hanging);
   expect(results!.map((r) => r.actual.split(/[:,]/)[0])).toEqual([
