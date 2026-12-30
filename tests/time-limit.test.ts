@@ -19,7 +19,8 @@ const SABOTAGE: Record<string, { transfer: RegExp; hang: string; crash: string }
 };
 
 function sabotaged(language: string, kind: 'hang' | 'crash'): string {
-  const solution = solutionOf(problem, level, language);
+  // A checkout on Windows can have CRLF line ends
+  const solution = solutionOf(problem, level, language).replaceAll('\r\n', '\n');
   const broken = solution.replace(SABOTAGE[language].transfer, (start) => start + SABOTAGE[language][kind]);
   expect(broken).not.toBe(solution);
   return broken;
