@@ -1,5 +1,4 @@
 // Method names and types must match: the tests call them directly.
-// Panic where the level says RuntimeError.
 // The signatures may grow in later levels: add new arguments as Option<..>,
 // so that calls without them still work (the tests pass None).
 

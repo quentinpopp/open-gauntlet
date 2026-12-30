@@ -341,7 +341,7 @@ export default function RunPage({
       {/* Level completion banner */}
       {state.levelJustCompleted && (
         <div className="fixed top-14 left-1/2 -translate-x-1/2 z-50 bg-success/10 border border-success/30 text-success px-6 py-2 text-sm font-medium animate-slide-down">
-          Level {state.levelJustCompleted} passed!
+          Level {state.levelJustCompleted} passed! All {session.submissions.at(-1)?.results.length} tests, including the hidden ones.
         </div>
       )}
 

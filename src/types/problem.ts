@@ -24,6 +24,8 @@ export interface ProblemLevel {
 export interface TestSuite {
   visible: TestCase[];
   hidden: TestCase[];
+  /** How many hidden tests there are, where the tests themselves are withheld. */
+  hiddenCount?: number;
 }
 
 export interface TestCase {

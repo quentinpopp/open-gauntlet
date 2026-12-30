@@ -1,5 +1,3 @@
-// Test cases use snake_case names (see the level description); both
-// add_file and addFile style method names are accepted.
 // Later levels may add arguments: give new parameters default values.
 
 /** A FIFO work queue. Jobs go through pending -> running -> completed/failed. */

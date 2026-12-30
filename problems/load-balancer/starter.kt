@@ -1,5 +1,5 @@
 // Method names and types must match: the tests call them directly.
-// Throw a RuntimeException where the level says RuntimeError (error("...") does).
+// Throw a RuntimeException where the level says so (error("...") does).
 
 /** Load Balancer */
 class LoadBalancer {

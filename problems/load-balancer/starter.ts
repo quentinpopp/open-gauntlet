@@ -1,7 +1,5 @@
 // Method names and types must match: the tests call them directly.
-// Throw an Error where the level says RuntimeError.
-// Test cases use snake_case names (see the level description); the methods
-// are camelCase here. Later levels may add arguments: make them optional.
+// Later levels may add arguments: make them optional.
 
 /** Load Balancer */
 class LoadBalancer {

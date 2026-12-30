@@ -6,7 +6,7 @@ import type { TestCase } from '@/types';
  * the methods this level's tests use are referenced.
  */
 
-/** Written next to the solution as prelude.rs; custom tests can include it too. */
+/** Written next to the solution as prelude.rs, which the harness and custom tests include. */
 export const RUST_PRELUDE = `/// A JSON-like value, for payloads with mixed types.
 #[derive(Clone, Debug, PartialEq)]
 pub enum Value {
@@ -18,156 +18,7 @@ pub enum Value {
     List(Vec<Value>),
     Map(std::collections::HashMap<String, Value>),
 }
-`;
 
-function rustString(value: string): string {
-  const escapes: Record<string, string> = { '\n': '\\n', '\r': '\\r', '\t': '\\t', '\\': '\\\\', '"': '\\"' };
-  return `"${value.replace(/[\\"\u0000-\u001f]/g, (c) => escapes[c] ?? `\\u{${c.charCodeAt(0).toString(16)}}`)}"`;
-}
-
-function valueLiteral(value: unknown): string {
-  if (value === null) return 'Value::Null';
-  if (typeof value === 'string') return `Value::Str(String::from(${rustString(value)}))`;
-  if (typeof value === 'boolean') return `Value::Bool(${value})`;
-  if (typeof value === 'number') return Number.isInteger(value) ? `Value::Int(${value})` : `Value::Float(${value})`;
-  if (Array.isArray(value)) return `Value::List(vec![${value.map(valueLiteral).join(', ')}])`;
-  return `Value::Map(${mapLiteral(value as object, 'String', 'Value', 'HashMap')})`;
-}
-
-function mapLiteral(value: object, keyType: string, valueType: string, kind: string): string {
-  const entries = Object.entries(value).map(([k, v]) => `(${literal(k, keyType)}, ${literal(v, valueType)})`);
-  return entries.length
-    ? `std::collections::${kind}::from([${entries.join(', ')}])`
-    : `std::collections::${kind}::new()`;
-}
-
-/** Split at commas that are not nested in brackets. */
-function splitTypes(list: string): string[] {
-  const parts: string[] = [];
-  let depth = 0;
-  let current = '';
-  for (const c of list) {
-    if ('<(['.includes(c)) depth++;
-    if ('>)]'.includes(c)) depth--;
-    if (c === ',' && depth === 0) {
-      parts.push(current);
-      current = '';
-    } else current += c;
-  }
-  parts.push(current);
-  return parts.map((p) => p.trim()).filter(Boolean);
-}
-
-/** The literal for a test value, written for the parameter type the solution declares. */
-function literal(value: unknown, type: string): string {
-  const t = type.replace(/&\s*('\w+\s+)?(mut\s+)?/, '&').trim();
-  const option = /^Option\s*<(.*)>$/.exec(t);
-  if (option) return value === null ? 'None' : `Some(${literal(value, option[1])})`;
-  // A reference to an owned type: borrow a temporary
-  if (/^&(String\b|Option\b)/.test(t)) return `&${literal(value, t.slice(1))}`;
-  if (t === '&str') return typeof value === 'string' ? rustString(value) : String(value);
-  if (t === 'String') return `String::from(${rustString(String(value))})`;
-  if (/^&?Value$/.test(t)) return (t.startsWith('&') ? '&' : '') + valueLiteral(value);
-  if (/^f(32|64)$/.test(t)) return Number.isInteger(value) ? `${value}.0` : String(value);
-  const list = /^(&)?(?:Vec\s*<(.*)>|\[(.*)\])$/.exec(t);
-  if (list && Array.isArray(value)) {
-    const items = value.map((v) => literal(v, list[2] ?? list[3])).join(', ');
-    return list[3] !== undefined ? `&[${items}]` : `${list[1] ?? ''}vec![${items}]`;
-  }
-  const map = /^(&)?(HashMap|BTreeMap)\s*<(.*)>$/.exec(t);
-  if (map && typeof value === 'object' && value !== null) {
-    const [keyType, valueType] = splitTypes(map[3]);
-    return (map[1] ?? '') + mapLiteral(value, keyType, valueType, map[2]);
-  }
-  // Types this harness doesn't know: guess by the value and let the compiler decide
-  if (typeof value === 'object' && value !== null) {
-    return Array.isArray(value) ? `vec![${value.map((v) => literal(v, '')).join(', ')}]` : mapLiteral(value, 'String', 'Value', 'HashMap');
-  }
-  if (typeof value === 'string') return rustString(value);
-  return value === null ? 'None' : String(value);
-}
-
-/** The code without comments and with empty strings, so that brackets and names in them don't count. */
-function codeOnly(source: string): string {
-  return source.replace(
-    /\/\/[^\n]*|\/\*[\s\S]*?\*\/|r(#*)"[\s\S]*?"\1|"(?:[^"\\]|\\[\s\S])*"|'(?:[^'\\\n]|\\.)'/g,
-    (match) => (match.startsWith('/') ? ' ' : '""')
-  );
-}
-
-/** The index after the bracket that closes the one before `start`. */
-function blockEnd(code: string, start: number, open: string, close: string): number {
-  let depth = 1;
-  let end = start;
-  for (; end < code.length && depth > 0; end++) {
-    if (code[end] === open) depth++;
-    if (code[end] === close) depth--;
-  }
-  return end;
-}
-
-/** The bodies of all `impl` blocks of this type, inherent ones first. Other types may use the same method names. */
-function implBlocks(code: string, typeName: string): string[] {
-  const header = new RegExp(`\\bimpl(?:\\s*<[^{;]*?>)?\\s+([\\w:]+(?:\\s*<[^{;]*?>)?\\s+for\\s+)?${typeName}\\b[^{;]*\\{`, 'g');
-  return Array.from(code.matchAll(header))
-    .sort((a, b) => Number(!!a[1]) - Number(!!b[1]))
-    .map((match) => {
-      const start = match.index + match[0].length;
-      return code.slice(start, blockEnd(code, start, '{', '}') - 1);
-    });
-}
-
-/** Parameter types (without self) of this method of the class. */
-export function parameterTypes(solution: string, className: string, method: string): string[] | null {
-  const code = codeOnly(solution);
-  const signature = new RegExp(`\\bfn\\s+(?:r#)?${method}\\b[^(]*\\(`);
-  let params: string | null = null;
-  for (const block of implBlocks(code, className)) {
-    const match = signature.exec(block);
-    if (!match) continue;
-    const start = match.index + match[0].length;
-    params = block.slice(start, blockEnd(block, start, '(', ')') - 1);
-    break;
-  }
-  if (params === null) return null;
-  // Simple `type Name = ...;` aliases, such as `type Data = HashMap<String, Value>;`
-  const aliases = new Map(Array.from(code.matchAll(/\btype\s+(\w+)\s*=\s*([^;]+);/g), (m) => [m[1], m[2].trim()]));
-  const resolve = (type: string) =>
-    type.replace(/\b\w+\b/g, (word) => aliases.get(word) ?? word);
-  return splitTypes(params)
-    .filter((p) => !/^&?\s*('\w+\s+)?(mut\s+)?self\b/.test(p))
-    .map((p) => resolve(p.slice(p.indexOf(':') + 1).trim()));
-}
-
-/** The arguments of a call as Rust source, matching the solution's signature. */
-export function rustArguments(args: unknown[], types: string[] | null | undefined): string[] {
-  // Parameters the test leaves out must be optional
-  const count = Math.max(args.length, types?.length ?? 0);
-  return Array.from({ length: count }, (_, i) => (i < args.length ? literal(args[i], types?.[i] ?? '') : 'None'));
-}
-
-export function generateRustHarness(className: string, testCases: TestCase[], solution: string): string {
-  const signatures = new Map<string, string[] | null>();
-  const call = (op: (string | number | boolean | null)[]) => {
-    const [name, ...args] = op as [string, ...unknown[]];
-    if (name === 'init') return `let mut instance = ${className}::new();\n    __actuals.borrow_mut().push("null".into());`;
-    if (!signatures.has(name)) signatures.set(name, parameterTypes(solution, className, name));
-    const literals = rustArguments(args, signatures.get(name));
-    // "type" and "move" are keywords
-    const method = name === 'move' || name === 'type' ? `r#${name}` : name;
-    return `{ let result = instance.${method}(${literals.join(', ')}); __actuals.borrow_mut().push(__json(&result)); }`;
-  };
-
-  const testFunctions = testCases
-    .map((tc, i) => `fn __test${i}(__actuals: &std::cell::RefCell<Vec<String>>) {
-    ${tc.code ? tc.code.rust ?? 'panic!("This test has no Rust version");' : tc.operations.map(call).join('\n    ')}
-}`)
-    .join('\n\n');
-
-  return `include!("prelude.rs");
-include!("solution.rs");
-
-// Macros must be defined before the tests that use them
 // Turns a value into JSON text. Maps are sorted, so equal values have equal text
 trait __Json {
     fn json(&self) -> String;
@@ -335,6 +186,154 @@ fn assert_faster_than(start: std::time::Instant, limit: f64) {
         panic!("AssertionError: took {:.2}s, limit is {:.1}s", seconds, limit);
     }
 }
+`;
+
+function rustString(value: string): string {
+  const escapes: Record<string, string> = { '\n': '\\n', '\r': '\\r', '\t': '\\t', '\\': '\\\\', '"': '\\"' };
+  return `"${value.replace(/[\\"\u0000-\u001f]/g, (c) => escapes[c] ?? `\\u{${c.charCodeAt(0).toString(16)}}`)}"`;
+}
+
+function valueLiteral(value: unknown): string {
+  if (value === null) return 'Value::Null';
+  if (typeof value === 'string') return `Value::Str(String::from(${rustString(value)}))`;
+  if (typeof value === 'boolean') return `Value::Bool(${value})`;
+  if (typeof value === 'number') return Number.isInteger(value) ? `Value::Int(${value})` : `Value::Float(${value})`;
+  if (Array.isArray(value)) return `Value::List(vec![${value.map(valueLiteral).join(', ')}])`;
+  return `Value::Map(${mapLiteral(value as object, 'String', 'Value', 'HashMap')})`;
+}
+
+function mapLiteral(value: object, keyType: string, valueType: string, kind: string): string {
+  const entries = Object.entries(value).map(([k, v]) => `(${literal(k, keyType)}, ${literal(v, valueType)})`);
+  return entries.length
+    ? `std::collections::${kind}::from([${entries.join(', ')}])`
+    : `std::collections::${kind}::new()`;
+}
+
+/** Split at commas that are not nested in brackets. */
+function splitTypes(list: string): string[] {
+  const parts: string[] = [];
+  let depth = 0;
+  let current = '';
+  for (const c of list) {
+    if ('<(['.includes(c)) depth++;
+    if ('>)]'.includes(c)) depth--;
+    if (c === ',' && depth === 0) {
+      parts.push(current);
+      current = '';
+    } else current += c;
+  }
+  parts.push(current);
+  return parts.map((p) => p.trim()).filter(Boolean);
+}
+
+/** The literal for a test value, written for the parameter type the solution declares. */
+function literal(value: unknown, type: string): string {
+  const t = type.replace(/&\s*('\w+\s+)?(mut\s+)?/, '&').trim();
+  const option = /^Option\s*<(.*)>$/.exec(t);
+  if (option) return value === null ? 'None' : `Some(${literal(value, option[1])})`;
+  // A reference to an owned type: borrow a temporary
+  if (/^&(String\b|Option\b)/.test(t)) return `&${literal(value, t.slice(1))}`;
+  if (t === '&str') return typeof value === 'string' ? rustString(value) : String(value);
+  if (t === 'String') return `String::from(${rustString(String(value))})`;
+  if (/^&?Value$/.test(t)) return (t.startsWith('&') ? '&' : '') + valueLiteral(value);
+  if (/^f(32|64)$/.test(t)) return Number.isInteger(value) ? `${value}.0` : String(value);
+  const list = /^(&)?(?:Vec\s*<(.*)>|\[(.*)\])$/.exec(t);
+  if (list && Array.isArray(value)) {
+    const items = value.map((v) => literal(v, list[2] ?? list[3])).join(', ');
+    return list[3] !== undefined ? `&[${items}]` : `${list[1] ?? ''}vec![${items}]`;
+  }
+  const map = /^(&)?(HashMap|BTreeMap)\s*<(.*)>$/.exec(t);
+  if (map && typeof value === 'object' && value !== null) {
+    const [keyType, valueType] = splitTypes(map[3]);
+    return (map[1] ?? '') + mapLiteral(value, keyType, valueType, map[2]);
+  }
+  // Types this harness doesn't know: guess by the value and let the compiler decide
+  if (typeof value === 'object' && value !== null) {
+    return Array.isArray(value) ? `vec![${value.map((v) => literal(v, '')).join(', ')}]` : mapLiteral(value, 'String', 'Value', 'HashMap');
+  }
+  if (typeof value === 'string') return rustString(value);
+  return value === null ? 'None' : String(value);
+}
+
+/** The code without comments and with empty strings, so that brackets and names in them don't count. */
+function codeOnly(source: string): string {
+  return source.replace(
+    /\/\/[^\n]*|\/\*[\s\S]*?\*\/|r(#*)"[\s\S]*?"\1|"(?:[^"\\]|\\[\s\S])*"|'(?:[^'\\\n]|\\.)'/g,
+    (match) => (match.startsWith('/') ? ' ' : '""')
+  );
+}
+
+/** The index after the bracket that closes the one before `start`. */
+function blockEnd(code: string, start: number, open: string, close: string): number {
+  let depth = 1;
+  let end = start;
+  for (; end < code.length && depth > 0; end++) {
+    if (code[end] === open) depth++;
+    if (code[end] === close) depth--;
+  }
+  return end;
+}
+
+/** The bodies of all `impl` blocks of this type, inherent ones first. Other types may use the same method names. */
+function implBlocks(code: string, typeName: string): string[] {
+  const header = new RegExp(`\\bimpl(?:\\s*<[^{;]*?>)?\\s+([\\w:]+(?:\\s*<[^{;]*?>)?\\s+for\\s+)?${typeName}\\b[^{;]*\\{`, 'g');
+  return Array.from(code.matchAll(header))
+    .sort((a, b) => Number(!!a[1]) - Number(!!b[1]))
+    .map((match) => {
+      const start = match.index + match[0].length;
+      return code.slice(start, blockEnd(code, start, '{', '}') - 1);
+    });
+}
+
+/** Parameter types (without self) of this method of the class. */
+export function parameterTypes(solution: string, className: string, method: string): string[] | null {
+  const code = codeOnly(solution);
+  const signature = new RegExp(`\\bfn\\s+(?:r#)?${method}\\b[^(]*\\(`);
+  let params: string | null = null;
+  for (const block of implBlocks(code, className)) {
+    const match = signature.exec(block);
+    if (!match) continue;
+    const start = match.index + match[0].length;
+    params = block.slice(start, blockEnd(block, start, '(', ')') - 1);
+    break;
+  }
+  if (params === null) return null;
+  // Simple `type Name = ...;` aliases, such as `type Data = HashMap<String, Value>;`
+  const aliases = new Map(Array.from(code.matchAll(/\btype\s+(\w+)\s*=\s*([^;]+);/g), (m) => [m[1], m[2].trim()]));
+  const resolve = (type: string) =>
+    type.replace(/\b\w+\b/g, (word) => aliases.get(word) ?? word);
+  return splitTypes(params)
+    .filter((p) => !/^&?\s*('\w+\s+)?(mut\s+)?self\b/.test(p))
+    .map((p) => resolve(p.slice(p.indexOf(':') + 1).trim()));
+}
+
+/** The arguments of a call as Rust source, matching the solution's signature. */
+export function rustArguments(args: unknown[], types: string[] | null | undefined): string[] {
+  // Parameters the test leaves out must be optional
+  const count = Math.max(args.length, types?.length ?? 0);
+  return Array.from({ length: count }, (_, i) => (i < args.length ? literal(args[i], types?.[i] ?? '') : 'None'));
+}
+
+export function generateRustHarness(className: string, testCases: TestCase[], solution: string): string {
+  const signatures = new Map<string, string[] | null>();
+  const call = (op: (string | number | boolean | null)[]) => {
+    const [name, ...args] = op as [string, ...unknown[]];
+    if (name === 'init') return `let mut instance = ${className}::new();\n    __actuals.borrow_mut().push("null".into());`;
+    if (!signatures.has(name)) signatures.set(name, parameterTypes(solution, className, name));
+    const literals = rustArguments(args, signatures.get(name));
+    // "type" and "move" are keywords
+    const method = name === 'move' || name === 'type' ? `r#${name}` : name;
+    return `{ let result = instance.${method}(${literals.join(', ')}); __actuals.borrow_mut().push(__json(&result)); }`;
+  };
+
+  const testFunctions = testCases
+    .map((tc, i) => `fn __test${i}(__actuals: &std::cell::RefCell<Vec<String>>) {
+    ${tc.code ? tc.code.rust ?? 'panic!("This test has no Rust version");' : tc.operations.map(call).join('\n    ')}
+}`)
+    .join('\n\n');
+
+  return `include!("prelude.rs");
+include!("solution.rs");
 
 ${testFunctions}
 

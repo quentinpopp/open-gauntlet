@@ -1,8 +1,7 @@
 // Method names and types must match: the tests call them directly.
-// Throw a RuntimeException (IllegalStateException is fine) where the level says RuntimeError.
-// Test cases use snake_case names (see the level description); the methods
-// are camelCase here. Later levels may add arguments: add overloads for them,
-// and use Integer where a value can be null.
+// Throw a RuntimeException where the level says so (IllegalStateException is fine).
+// Later levels may add arguments: add overloads for them, and use Integer
+// where a value can be null.
 
 import java.util.List;
 

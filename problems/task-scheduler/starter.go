@@ -1,8 +1,5 @@
 // Method names and types must match: the tests call them directly.
-// Panic where the level says RuntimeError.
-// Test cases use snake_case names (see the level description); the methods
-// are PascalCase here. Later levels may add arguments: declare them variadic
-// (timestamp ...int). Return nil where the level says None.
+// Later levels may add arguments: declare them variadic (timestamp ...int).
 
 package main
 

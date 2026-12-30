@@ -15,12 +15,12 @@ impl PayrollTracker {
         todo!()
     }
 
-    /// Record an entry or exit. Returns "registered", or null if not found.
+    /// Record an entry or exit. Returns "registered", or None if not found.
     fn register(&mut self, worker_id: &str, timestamp: i64) -> Option<String> {
         todo!()
     }
 
-    /// Total time in the office, or null if not found.
+    /// Total time in the office, or None if not found.
     fn get_total(&self, worker_id: &str) -> Option<i64> {
         todo!()
     }

@@ -1,6 +1,4 @@
-// Test cases use snake_case names (see the level description); the methods
-// are PascalCase here. Later levels may add arguments: declare them variadic
-// (timestamp ...int). Return nil where the level says None.
+// Later levels may add arguments: declare them variadic (timestamp ...int).
 
 package main
 
@@ -17,17 +15,17 @@ func (t *TransactionProcessor) CreateAccount(accountID string, initialBalance ..
 	panic("not implemented")
 }
 
-// Deposit: Add amount to the balance. Returns the new balance, or null if not found.
+// Deposit: Add amount to the balance. Returns the new balance, or nil if not found.
 func (t *TransactionProcessor) Deposit(accountID string, amount int) *int {
 	panic("not implemented")
 }
 
-// Transfer: True on success, false on insufficient funds, null if an account is not found.
+// Transfer: True on success, false on insufficient funds, nil if an account is not found.
 func (t *TransactionProcessor) Transfer(fromID string, toID string, amount int) *bool {
 	panic("not implemented")
 }
 
-// GetBalance: Return the current balance, or null if not found.
+// GetBalance: Return the current balance, or nil if not found.
 func (t *TransactionProcessor) GetBalance(accountID string) *int {
 	panic("not implemented")
 }

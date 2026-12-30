@@ -1,5 +1,3 @@
-// Test cases use snake_case names (see the level description); both
-// add_file and addFile style method names are accepted.
 // Later levels may add arguments: give new parameters default values.
 
 /** An append-only event log with state projection (last write wins per key). */

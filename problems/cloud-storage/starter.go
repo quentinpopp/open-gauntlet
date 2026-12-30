@@ -1,6 +1,4 @@
-// Test cases use snake_case names (see the level description); the methods
-// are PascalCase here. Later levels may add arguments: declare them variadic
-// (timestamp ...int). Return nil where the level says None.
+// Later levels may add arguments: declare them variadic (timestamp ...int).
 
 package main
 
@@ -17,7 +15,7 @@ func (c *CloudStorage) AddFile(name string, size int) bool {
 	panic("not implemented")
 }
 
-// GetFileSize: Return the file size, or null if not found.
+// GetFileSize: Return the file size, or nil if not found.
 func (c *CloudStorage) GetFileSize(name string) *int {
 	panic("not implemented")
 }

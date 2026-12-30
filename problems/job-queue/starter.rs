@@ -21,7 +21,7 @@ impl JobQueue {
         todo!()
     }
 
-    /// Take the oldest pending job and mark it as running, or null.
+    /// Take the oldest pending job and mark it as running, or None.
     fn dequeue(&mut self) -> Option<String> {
         todo!()
     }

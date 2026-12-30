@@ -1,6 +1,4 @@
-// Test cases use snake_case names (see the level description); the methods
-// are PascalCase here. Later levels may add arguments: declare them variadic
-// (timestamp ...int). Return nil where the level says None.
+// Later levels may add arguments: declare them variadic (timestamp ...int).
 
 package main
 
@@ -17,7 +15,7 @@ func (j *JobQueue) Enqueue(jobID string, payload map[string]any) bool {
 	panic("not implemented")
 }
 
-// Dequeue: Take the oldest pending job and mark it as running, or null.
+// Dequeue: Take the oldest pending job and mark it as running, or nil.
 func (j *JobQueue) Dequeue() *string {
 	panic("not implemented")
 }

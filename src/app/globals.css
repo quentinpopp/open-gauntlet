@@ -40,6 +40,13 @@
   --surface-sidebar: #1a1a1a;
   --shadow-card: rgba(0, 0, 0, 0.3);
 
+  /* Code, in the editor's colors */
+  --code-keyword: #569cd6;
+  --code-string: #ce9178;
+  --code-number: #b5cea8;
+  --code-comment: #6a9955;
+  --code-type: #4ec9b0;
+
   color-scheme: dark;
 }
 
@@ -80,6 +87,12 @@
   --shadow-card: rgba(0, 0, 0, 0.08);
 
   color-scheme: light;
+
+  --code-keyword: #0000ff;
+  --code-string: #a31515;
+  --code-number: #098658;
+  --code-comment: #008000;
+  --code-type: #267f99;
 }
 
 @theme inline {
@@ -281,6 +294,31 @@ body {
   font-size: 0.8125rem;
   font-family: var(--font-mono), monospace;
   color: var(--foreground);
+}
+
+.prose-pad :is(.hljs-keyword, .hljs-literal) {
+  color: var(--code-keyword);
+}
+
+.prose-pad :is(.hljs-string, .hljs-char) {
+  color: var(--code-string);
+}
+
+/* An interpolated expression is code again */
+.prose-pad .hljs-subst {
+  color: var(--foreground);
+}
+
+.prose-pad .hljs-number {
+  color: var(--code-number);
+}
+
+.prose-pad .hljs-comment {
+  color: var(--code-comment);
+}
+
+.prose-pad :is(.hljs-type, .hljs-title.class_, .hljs-built_in) {
+  color: var(--code-type);
 }
 
 .prose-pad table {

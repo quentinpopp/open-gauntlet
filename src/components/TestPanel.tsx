@@ -3,9 +3,8 @@
 import { useState, useCallback } from 'react';
 import Editor from '@/components/Editor';
 import type { SessionSettings } from '@/hooks/useSession';
-import type { Problem, TestResult } from '@/types';
-import { methodName } from '@/lib/languages';
-import { parameterTypes, rustArguments } from '@/lib/harnesses/rust';
+import type { Problem, TestCase, TestResult } from '@/types';
+import { customTemplateFor, customTestFor, formatOperation, formatTest } from '@/lib/test-code';
 
 interface TestPanelProps {
   problem: Problem;
@@ -21,105 +20,6 @@ interface TestPanelProps {
   code: string;
   language: string;
   settings: SessionSettings;
-}
-
-type Operation = (string | number | boolean | null)[];
-
-const NAMED_LIKE_PYTHON = new Set(['python', 'rust']);
-
-function variableName(className: string, language: string): string {
-  const camel = className.charAt(0).toLowerCase() + className.slice(1);
-  return NAMED_LIKE_PYTHON.has(language) ? camel.replace(/[A-Z]/g, (c) => '_' + c.toLowerCase()) : camel;
-}
-
-/** A new variable holding this value. */
-function declare(name: string, value: string, language: string, mutable = false): string {
-  if (language === 'python') return `${name} = ${value}`;
-  if (language === 'kotlin') return `val ${name} = ${value}`;
-  if (language === 'java') return `var ${name} = ${value};`;
-  if (language === 'typescript') return `const ${name} = ${value};`;
-  if (language === 'go') return `${name} := ${value}`;
-  return `let ${mutable ? 'mut ' : ''}${name} = ${value};`;
-}
-
-function reconstructOperations(operations: Operation[], className: string, language: string, solution: string): string {
-  return operations
-    .map((op, i) => {
-      if (op[0] === 'init') return declare(variableName(className, language), constructorCall(className, language), language, true);
-      const call = formatOperation(op, className, language, solution);
-      if (i === operations.length - 1) return declare('result', call, language);
-      return ['java', 'typescript', 'rust'].includes(language) ? call + ';' : call;
-    })
-    .join('\n');
-}
-
-function constructorCall(className: string, language: string): string {
-  if (language === 'java' || language === 'typescript') return `new ${className}()`;
-  if (language === 'go') return `New${className}()`;
-  if (language === 'rust') return `${className}::new()`;
-  return `${className}()`;
-}
-
-function stringifyArg(val: unknown, language: string): string {
-  if (val === null) return { python: 'None', go: 'nil', rust: 'None' }[language] ?? 'null';
-  if (typeof val === 'string') return `"${val}"`;
-  if (typeof val === 'boolean') return language === 'python' ? (val ? 'True' : 'False') : String(val);
-  if (Array.isArray(val)) {
-    const items = val.map((v) => stringifyArg(v, language)).join(', ');
-    if (language === 'kotlin') return `listOf(${items})`;
-    if (language === 'java') return `List.of(${items})`;
-    if (language === 'go') return `[]string{${items}}`;
-    if (language === 'rust') return `vec![${val.map((v) => `${stringifyArg(v, language)}.into()`).join(', ')}]`;
-    return `[${items}]`;
-  }
-  if (typeof val === 'object') {
-    const entries = Object.entries(val as Record<string, unknown>);
-    const pairs = (format: (k: string, v: string) => string) =>
-      entries.map(([k, v]) => format(`"${k}"`, stringifyArg(v, language))).join(', ');
-    if (language === 'kotlin') return `mapOf(${pairs((k, v) => `${k} to ${v}`)})`;
-    if (language === 'java') return `Map.of(${pairs((k, v) => `${k}, ${v}`)})`;
-    if (language === 'go') return `map[string]any{${pairs((k, v) => `${k}: ${v}`)}}`;
-    if (language === 'rust') {
-      const values = entries.map(([k, v]) => {
-        const variant = typeof v === 'string' ? `Value::Str(${stringifyArg(v, language)}.into())`
-          : typeof v === 'boolean' ? `Value::Bool(${v})`
-          : typeof v === 'number' ? `Value::Int(${v})`
-          : 'Value::Null';
-        return `("${k}".into(), ${variant})`;
-      });
-      return `HashMap::from([${values.join(', ')}])`;
-    }
-    return `{${pairs((k, v) => `${k}: ${v}`)}}`;
-  }
-  return String(val);
-}
-
-/** The solution is only read for Rust, whose arguments depend on the declared types. */
-function formatOperation(op: Operation, className: string, language: string, solution: string): string {
-  const method = op[0] as string;
-  if (method === 'init') return constructorCall(className, language);
-  const types = language === 'rust' ? parameterTypes(solution, className, method) : null;
-  const args = (types ? rustArguments(op.slice(1), types) : op.slice(1).map((a) => stringifyArg(a, language))).join(', ');
-  return `${variableName(className, language)}.${methodName(method, language)}(${args})`;
-}
-
-/** A starting point for the "custom" tab. */
-function customTemplateFor(className: string, language: string): string {
-  const comment = '// Write your test code here';
-  switch (language) {
-    case 'kotlin':
-      return `fun main() {\n    ${comment}\n    val store = ${className}()\n    println(store)\n}\n`;
-    case 'java':
-      return `class CustomTest {\n    public static void main(String[] args) {\n        ${comment}\n        var store = new ${className}();\n        System.out.println(store);\n    }\n}\n`;
-    case 'typescript':
-      return `${comment}\nconst store = new ${className}();\nconsole.log(store);\n`;
-    case 'go':
-      return `package main\n\nimport "fmt"\n\nfunc main() {\n\t${comment}\n\tstore := New${className}()\n\tfmt.Printf("%+v\\n", store)\n}\n`;
-    case 'rust':
-      return `include!("prelude.rs");\ninclude!("solution.rs");\n\nfn main() {\n    ${comment}\n    let mut store = ${className}::new();\n    println!("ready");\n}\n`;
-    default:
-      return `from solution import ${className}\n\n# Write your test code here\nstore = ${className}()\nprint(store)\n`;
-  }
 }
 
 function formatValue(raw: string | undefined): string {
@@ -154,13 +54,26 @@ export default function TestPanel({
   const [activeTab, setActiveTab] = useState<'tests' | 'custom'>('tests');
   const customTemplate = customTemplateFor(problem.className, language);
   const [customCode, setCustomCode] = useState(customTemplate);
+  // What a copied test replaced, if the user had written something
+  const [replacedCode, setReplacedCode] = useState<string | null>(null);
+  const [copiedCode, setCopiedCode] = useState<string | null>(null);
   const [customOutput, setCustomOutput] = useState<{ stdout: string; stderr: string } | null>(null);
   const [isRunningCustom, setIsRunningCustom] = useState(false);
 
   // Show this level's tests only (matches real CodeSignal ICF behavior)
   const currentLevelData = problem.levels.find((l) => l.level === currentLevel);
   const visibleTests = currentLevelData?.testCases.visible ?? [];
-  const hiddenCount = currentLevelData?.testCases.hidden.length ?? 0;
+  const hiddenCount = currentLevelData?.testCases.hiddenCount ?? 0;
+
+  const copyToCustom = (test: TestCase) => {
+    const own = customCode.trim() && customCode !== customTemplate && customCode !== copiedCode;
+    if (own) setReplacedCode(customCode);
+    const copied = customTestFor(test, problem.className, language, code);
+    setCopiedCode(copied);
+    setCustomCode(copied);
+    setCustomOutput(null);
+    setActiveTab('custom');
+  };
 
   const toggleExpand = (i: number) => {
     setExpanded((prev) => {
@@ -240,6 +153,18 @@ export default function TestPanel({
           </button>
         ) : (
           <div className="flex items-center">
+            {replacedCode !== null && (
+              <button
+                onClick={() => {
+                  setCustomCode(replacedCode);
+                  setReplacedCode(null);
+                }}
+                title="Bring back the code that the copied test replaced"
+                className="px-3 py-1 text-xs text-tone-aaa hover:text-foreground transition-colors"
+              >
+                Restore my code
+              </button>
+            )}
             {!customCode.trim() && (
               <button
                 onClick={() => setCustomCode(customTemplate)}
@@ -284,6 +209,7 @@ export default function TestPanel({
               language={language}
               expanded={expanded}
               toggleExpand={toggleExpand}
+              onCopy={copyToCustom}
             />
           ) : (
             <TestResults
@@ -298,6 +224,7 @@ export default function TestPanel({
               language={language}
               expanded={expanded}
               toggleExpand={toggleExpand}
+              onCopy={copyToCustom}
               executionTime={executionTime}
             />
           )}
@@ -344,6 +271,38 @@ export default function TestPanel({
   );
 }
 
+function TestInput({
+  test,
+  className,
+  language,
+  code,
+  onCopy,
+}: {
+  test: TestCase;
+  className: string;
+  language: string;
+  code: string;
+  onCopy: (test: TestCase) => void;
+}) {
+  return (
+    <div>
+      <div className="flex items-center justify-between mb-1">
+        <p className="text-[10px] font-mono text-tone-666 uppercase">Input</p>
+        <button
+          onClick={() => onCopy(test)}
+          title="Open this test in the custom input tab, to change it and run it on its own"
+          className="text-[11px] text-accent hover:text-accent-hover transition-colors"
+        >
+          Copy to Custom Input
+        </button>
+      </div>
+      <pre className="font-mono text-xs text-foreground-secondary bg-surface-1 border border-border-subtle p-2 overflow-x-auto">
+        {formatTest(test, className, language, code)}
+      </pre>
+    </div>
+  );
+}
+
 function PreRunTests({
   visibleTests,
   hiddenCount,
@@ -352,14 +311,16 @@ function PreRunTests({
   code,
   expanded,
   toggleExpand,
+  onCopy,
 }: {
-  visibleTests: import('@/types').TestCase[];
+  visibleTests: TestCase[];
   hiddenCount: number;
   className: string;
   language: string;
   code: string;
   expanded: Set<number>;
   toggleExpand: (i: number) => void;
+  onCopy: (test: TestCase) => void;
 }) {
   return (
     <div className="space-y-1.5">
@@ -384,10 +345,7 @@ function PreRunTests({
             </button>
             {isExpanded && (
               <div className="px-2.5 pb-2.5">
-                <p className="text-[10px] font-mono text-tone-666 uppercase mb-1">Input</p>
-                <pre className="font-mono text-xs text-foreground-secondary bg-surface-1 border border-border-subtle p-2 overflow-x-auto">
-                  {tc.code?.[language] ?? reconstructOperations(tc.operations, className, language, code)}
-                </pre>
+                <TestInput test={tc} className={className} language={language} code={code} onCopy={onCopy} />
               </div>
             )}
           </div>
@@ -409,6 +367,7 @@ function TestResults({
   code,
   expanded,
   toggleExpand,
+  onCopy,
   executionTime,
 }: {
   visibleResults: TestResult[];
@@ -416,12 +375,13 @@ function TestResults({
   testResultsPassed: boolean | null;
   totalPassed: number;
   totalCount: number;
-  visibleTests: import('@/types').TestCase[];
+  visibleTests: TestCase[];
   className: string;
   language: string;
   code: string;
   expanded: Set<number>;
   toggleExpand: (i: number) => void;
+  onCopy: (test: TestCase) => void;
   executionTime: number | null;
 }) {
   return (
@@ -474,12 +434,7 @@ function TestResults({
             {isExpanded && (
               <div className="px-2.5 pb-2.5 space-y-2">
                 {matchedTest && (
-                  <div>
-                    <p className="text-[10px] font-mono text-tone-666 uppercase mb-1">Input</p>
-                    <pre className="font-mono text-xs text-foreground-secondary bg-surface-1 border border-border-subtle p-2 overflow-x-auto">
-                      {matchedTest.code?.[language] ?? reconstructOperations(matchedTest.operations, className, language, code)}
-                    </pre>
-                  </div>
+                  <TestInput test={matchedTest} className={className} language={language} code={code} onCopy={onCopy} />
                 )}
                 <div className="text-xs font-mono space-y-0.5 text-[11px]">
                   {result.mismatchIndex != null && !result.passed ? (

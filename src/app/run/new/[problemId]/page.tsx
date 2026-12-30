@@ -201,6 +201,7 @@ export default function SetupPage({
                 <Description
                   title={`L${selectedLevel.level}: ${selectedLevel.title}`}
                   markdown={selectedLevel.description}
+                  language={language}
                 />
               </div>
             </div>
