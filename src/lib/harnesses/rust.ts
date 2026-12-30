@@ -340,7 +340,6 @@ ${testFunctions}
 static __LINE: std::sync::Mutex<Option<u32>> = std::sync::Mutex::new(None);
 
 fn __run(test: fn(&std::cell::RefCell<Vec<String>>)) -> String {
-    println!("\\n__HARNESS_TEST__");
     *__LINE.lock().unwrap_or_else(|e| e.into_inner()) = None;
     let actuals = std::cell::RefCell::new(Vec::new());
     let error = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| test(&actuals))).err().map(|payload| {
@@ -366,11 +365,15 @@ fn main() {
             }
         }
     }));
-    let results = vec![
-${testCases.map((_, i) => `        __run(__test${i}),`).join('\n')}
+    let tests: Vec<fn(&std::cell::RefCell<Vec<String>>)> = vec![
+${testCases.map((_, i) => `        __test${i},`).join('\n')}
     ];
-    println!("\\n__HARNESS_RESULT__");
-    println!("[{}]", results.join(","));
+    let first = std::env::var("GAUNTLET_FIRST_TEST").ok().and_then(|v| v.parse().ok()).unwrap_or(0);
+    for (i, test) in tests.iter().enumerate().skip(first) {
+        println!("\\n__HARNESS_TEST__ {i}");
+        let result = __run(*test);
+        println!("\\n__HARNESS_RESULT__ {i} {result}");
+    }
 }
 `;
 }

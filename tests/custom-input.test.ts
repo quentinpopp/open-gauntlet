@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import { localizeProblem } from '@/lib/problems';
 import { customTemplateFor, customTestFor } from '@/lib/test-code';
-import { languages, levels, problems, run, solutionOf } from './helpers';
+import { languages, levels, problems, runCustom, solutionOf } from './helpers';
 
 const visibleTests = levels.flatMap(({ problem, level, name }) =>
   level.testCases.visible.map((testCase) => ({ problem, level, testCase, name: `${name}: ${testCase.name}` }))
@@ -21,7 +21,7 @@ describe.each(languages)('%s', (language) => {
   test.concurrent.each(visibleTests)('copied test runs: $name', async ({ problem, level, testCase }) => {
     const solution = solutionOf(problem, level, language);
     const source = customTestFor(testCase, problem.className, language, solution);
-    const result = await run(language, solution, 'custom_test', source);
+    const result = await runCustom(language, solution, source);
     expect(result.exitCode, `${source}\n${result.stderr}`).toBe(0);
     if (testCase.code) {
       expect(result.stdout.trim().split('\n').at(-1)).toBe('passed');
@@ -40,14 +40,14 @@ describe.each(languages)('%s', (language) => {
     const { problem, level, testCase } = visibleTests.find((t) => t.testCase.code?.[language]?.includes('"s1"'))!;
     const wrong = { ...testCase, code: { [language]: testCase.code![language].replace(/(assert\w*!?\(.*?)"s1"/i, '$1"other"') } };
     const solution = solutionOf(problem, level, language);
-    const result = await run(language, solution, 'custom_test', customTestFor(wrong, problem.className, language, solution));
+    const result = await runCustom(language, solution, customTestFor(wrong, problem.className, language, solution));
     expect(result.exitCode).not.toBe(0);
     expect(result.stderr).toContain('other');
   });
 
   test.concurrent.each(problems)('template runs: $id', async (problem) => {
     const template = customTemplateFor(problem.className, language);
-    const result = await run(language, solutionOf(problem, problem.levels[0], language), 'custom_test', template);
+    const result = await runCustom(language, solutionOf(problem, problem.levels[0], language), template);
     expect(result.exitCode, result.stderr).toBe(0);
   });
 });
@@ -87,7 +87,7 @@ describe.each(languages)('%s', (language) => {
         .join('\n')
         .replace('import "fmt"\n', '')
         .replace(/^class CustomTest/m, 'import java.util.*;\n\n$&');
-      const result = await run(language, solutionOf(problem, level, language), 'custom_test', source);
+      const result = await runCustom(language, solutionOf(problem, level, language), source);
       expect(result.exitCode, `${source}\n${result.stderr}`).toBe(0);
     }
   });

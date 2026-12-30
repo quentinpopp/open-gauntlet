@@ -1,5 +1,4 @@
 import type { TestCase } from '@/types';
-import { evaluateResults } from './harnesses/evaluate';
 import { generateGoHarness } from './harnesses/go';
 import { generateJavaHarness } from './harnesses/java';
 import { generateKotlinHarness } from './harnesses/kotlin';
@@ -8,7 +7,8 @@ import { generateTypeScriptHarness } from './harnesses/typescript';
 
 /**
  * Generate a Python test harness that imports the user's solution class,
- * replays operations from test cases, and outputs JSON results.
+ * replays operations from test cases, and outputs one line of JSON per test.
+ * See test-runner.ts for the format all harnesses share.
  *
  * The harness runs alongside `solution.py` via local execution.
  * It handles: init (constructor), method calls with args, return value capture,
@@ -40,6 +40,7 @@ import io
 import base64
 import traceback
 import itertools
+import os
 import textwrap
 import threading
 import time
@@ -88,11 +89,13 @@ def run_code_test(tc):
         result["mismatch_actual"] = json.dumps(failure)
     return result
 
-results = []
+def report(result):
+    print(f"\\n__HARNESS_RESULT__ {result['index']} {json.dumps(result)}", flush=True)
 
-for tc in test_cases:
+for tc in test_cases[int(os.environ.get("GAUNTLET_FIRST_TEST", 0)):]:
+    print(f"\\n__HARNESS_TEST__ {tc['index']}", flush=True)
     if tc.get("code") is not None:
-        results.append(run_code_test(tc))
+        report(run_code_test(tc))
         continue
 
     _old_stdout = sys.stdout
@@ -161,10 +164,7 @@ for tc in test_cases:
             result_obj["mismatch_actual"] = json.dumps(actuals[mismatch_index] if mismatch_index < len(actuals) else None)
         if mismatch_index < len(tc["operations"]):
             result_obj["mismatch_operation"] = tc["operations"][mismatch_index]
-    results.append(result_obj)
-
-print("__HARNESS_RESULT__")
-print(json.dumps(results))
+    report(result_obj)
 `;
 }
 
@@ -183,20 +183,6 @@ export function generateHarness(language: string, className: string, testCases: 
   return GENERATORS[language](className, testCases, solution);
 }
 
-/** Separates the output of the tests in harnesses that can't capture stdout themselves. */
-const TEST_MARKER = '__HARNESS_TEST__';
-
-/**
- * What the solution printed outside of the individual test results. If the harness
- * stopped early, this is everything it printed.
- */
-export function userOutput(stdout: string): string {
-  const end = stdout.indexOf('__HARNESS_RESULT__');
-  // Output after a test marker belongs to that test and is shown with its result
-  if (end >= 0) return stdout.slice(0, end).split(new RegExp(`\\r?\\n${TEST_MARKER}\\r?\\n`))[0];
-  return stdout.replace(/(\r?\n)?__HARNESS_TEST__\r?\n/g, '');
-}
-
 /** Message for a run that produced no test results. */
 export function explainFailure(
   language: string,
@@ -204,8 +190,8 @@ export function explainFailure(
   result: { stderr: string; timedOut: boolean; compileFailed?: boolean }
 ): string {
   if (result.timedOut) {
-    return 'Time limit exceeded: the tests were stopped before they finished. ' +
-      'Look for code that is too slow for the input size, an endless loop or a deadlock.';
+    return 'Time limit exceeded: the program was stopped before its first test. ' +
+      'Look for an endless loop in code that runs when your solution is loaded.';
   }
   // Tests written as code are compiled together with the solution and call it directly
   if (result.compileFailed && testCases.some((tc) => tc.code) && /harness\.(kt|java|go|rs)/.test(result.stderr)) {
@@ -213,38 +199,4 @@ export function explainFailure(
       'with the names and types shown in the starter code.\n\n' + result.stderr;
   }
   return result.stderr || 'Could not run tests. Check for syntax or runtime errors.';
-}
-
-/**
- * Parse the harness JSON output from stdout.
- * The harness prints a marker line followed by the JSON array.
- */
-export function parseHarnessOutput(stdout: string, language: string, testCases: TestCase[]): {
-  name: string;
-  passed: boolean;
-  expected: string;
-  actual: string;
-  index: number;
-  mismatch_index?: number;
-  mismatch_expected?: string;
-  mismatch_actual?: string;
-  mismatch_operation?: (string | number | boolean | null)[];
-  stdout?: string;
-}[] | null {
-  const marker = '__HARNESS_RESULT__';
-  const markerIdx = stdout.indexOf(marker);
-  if (markerIdx === -1) return null;
-
-  const jsonStr = stdout.slice(markerIdx + marker.length).trim();
-  try {
-    const parsed = JSON.parse(jsonStr);
-    if (language === 'python') return parsed;
-    if (language === 'rust') {
-      const outputs = stdout.slice(0, markerIdx).split(new RegExp(`\\r?\\n${TEST_MARKER}\\r?\\n`)).slice(1);
-      parsed.forEach((r: { stdout: string }, i: number) => (r.stdout = outputs[i] ?? ''));
-    }
-    return evaluateResults(parsed, testCases, language === 'go');
-  } catch {
-    return null;
-  }
 }

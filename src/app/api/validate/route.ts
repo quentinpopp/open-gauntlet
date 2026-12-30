@@ -1,11 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server';
 import type { ValidateResponse, TestResult } from '@/types';
-import { execute } from '@/lib/executor';
-import { extensionOf } from '@/lib/languages';
-import { getRun, updateRun, saveCode, writeHarness, getRunDir, withRunLock, saveSubmission, countLevelSubmissions } from '@/lib/runs';
+import { getRun, updateRun, saveCode, getRunDir, withRunLock, saveSubmission, countLevelSubmissions } from '@/lib/runs';
 import type { SubmissionRecord } from '@/lib/runs';
 import { getProblemById } from '@/lib/problems';
-import { explainFailure, generateHarness, parseHarnessOutput, userOutput } from '@/lib/harness';
+import { runTests } from '@/lib/test-runner';
 
 export async function POST(request: NextRequest) {
   let body: { runId: string; code: string; level: number };
@@ -48,33 +46,17 @@ export async function POST(request: NextRequest) {
 
   try {
     const result = await withRunLock(runId, async () => {
-      // Write code and harness to disk
       await saveCode(runId, code, run.language);
-      const harnessContent = generateHarness(run.language, problem.className, allTests, code);
-      await writeHarness(runId, harnessContent, run.language);
-
-      // Execute harness (which imports solution)
-      const ext = extensionOf(run.language);
-      return execute(run.language, `harness.${ext}`, getRunDir(runId));
+      return runTests(run.language, problem.className, allTests, code, getRunDir(runId));
     });
 
-    // Extract user stdout (before harness marker)
-    const userStdout = userOutput(result.stdout);
-
-    const harnessResults = parseHarnessOutput(result.stdout, run.language, allTests);
-
-    if (!harnessResults) {
-      const response: ValidateResponse = {
-        passed: false,
-        results: [],
-        stdout: userStdout,
-        stderr: explainFailure(run.language, allTests, result),
-      };
+    if (!result.results) {
+      const response: ValidateResponse = { passed: false, results: [], stdout: result.stdout, stderr: result.stderr };
       return NextResponse.json(response);
     }
 
     // Map results, marking hidden tests
-    const results: TestResult[] = harnessResults.map((r) => {
+    const results: TestResult[] = result.results.map((r) => {
       const isHidden = r.index >= visibleCount;
       return {
         name: r.name,
@@ -126,7 +108,7 @@ export async function POST(request: NextRequest) {
     const response: ValidateResponse = {
       passed: allPassed,
       results,
-      stdout: userStdout,
+      stdout: result.stdout,
       stderr: result.stderr,
     };
 

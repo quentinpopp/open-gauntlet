@@ -236,11 +236,16 @@ private fun runTest(operations: List<List<Any?>>): String {
 }
 
 fun main() {
-    val results = listOf<() -> String>(
+    val tests = listOf<() -> String>(
 ${testCases.map((tc, i) => tc.code ? `        { runCode(::test${i}) }` : `        { runTest(operations${i}()) }`).join(',\n')}
-    ).map { it() }
-    println("__HARNESS_RESULT__")
-    println(results.joinToString(",", "[", "]"))
+    )
+    for (i in (System.getenv("GAUNTLET_FIRST_TEST")?.toInt() ?: 0) until tests.size) {
+        println("\\n__HARNESS_TEST__ $i")
+        System.out.flush()
+        val result = tests[i]()
+        println("\\n__HARNESS_RESULT__ $i $result")
+        System.out.flush()
+    }
 }
 `;
 }

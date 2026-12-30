@@ -183,17 +183,6 @@ export async function readCode(runId: string, language: string): Promise<string 
 }
 
 /**
- * Write a harness file to the run directory.
- */
-export async function writeHarness(runId: string, content: string, language: string): Promise<string> {
-  const ext = extensionOf(language);
-  const fileName = `harness.${ext}`;
-  const filePath = path.join(runDir(runId), fileName);
-  await fs.writeFile(filePath, content, 'utf-8');
-  return filePath;
-}
-
-/**
  * Save a submission record.
  */
 export async function saveSubmission(runId: string, submission: SubmissionRecord): Promise<void> {

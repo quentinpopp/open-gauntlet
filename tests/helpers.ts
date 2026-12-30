@@ -2,9 +2,9 @@ import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { execute, type ExecuteResult } from '@/lib/executor';
-import { explainFailure, generateHarness, parseHarnessOutput } from '@/lib/harness';
 import { extensionOf, LANGUAGES } from '@/lib/languages';
 import { getSolutionCode, loadAllProblems } from '@/lib/problems';
+import { runTests, type TestRun } from '@/lib/test-runner';
 import type { Problem, ProblemLevel, TestCase } from '@/types';
 
 /**
@@ -29,22 +29,27 @@ export function solutionOf(problem: Problem, level: ProblemLevel, language: stri
   return code;
 }
 
-/** Run this entry file (harness or custom_test) next to the solution, as the API routes do. */
-export async function run(
-  language: string,
-  solution: string,
-  entry: 'harness' | 'custom_test',
-  source: string
-): Promise<ExecuteResult> {
+async function inFolder<T>(language: string, solution: string, work: (dir: string, extension: string) => Promise<T>): Promise<T> {
   const dir = await mkdtemp(path.join(os.tmpdir(), 'open-gauntlet-test-'));
   try {
     const extension = extensionOf(language);
     await writeFile(path.join(dir, `solution.${extension}`), solution);
-    await writeFile(path.join(dir, `${entry}.${extension}`), source);
-    return await execute(language, `${entry}.${extension}`, dir);
+    return await work(dir, extension);
   } finally {
     await rm(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
   }
+}
+
+/** Run a custom test next to the solution, as the API route does. */
+export function runCustom(language: string, solution: string, source: string): Promise<ExecuteResult> {
+  return inFolder(language, solution, async (dir, extension) => {
+    await writeFile(path.join(dir, `custom_test.${extension}`), source);
+    return execute(language, `custom_test.${extension}`, dir);
+  });
+}
+
+export function runLevel(language: string, className: string, solution: string, tests: TestCase[]): Promise<TestRun> {
+  return inFolder(language, solution, (dir) => runTests(language, className, tests, solution, dir));
 }
 
 /** The names of the tests that fail, with the reason. */
@@ -54,9 +59,8 @@ export async function failures(
   solution: string,
   tests: TestCase[]
 ): Promise<string[]> {
-  const result = await run(language, solution, 'harness', generateHarness(language, className, tests, solution));
-  const results = parseHarnessOutput(result.stdout, language, tests);
-  if (!results) return [explainFailure(language, tests, result)];
+  const { results, stderr } = await runLevel(language, className, solution, tests);
+  if (!results) return [stderr];
   if (results.length !== tests.length) return [`${results.length} results for ${tests.length} tests`];
   return results
     .filter((r) => !r.passed)

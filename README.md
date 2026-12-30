@@ -36,6 +36,10 @@ The first Kotlin session starts a compiler that stays in the background (`tools/
 
 The level descriptions use the names, types and examples of the language you picked. Level 6 of the Load Balancer is about threads; JavaScript has none, so in TypeScript it only checks behavior, and in Rust all methods must take `&self` from that level on.
 
+### Time limits
+
+Each test may take 5 seconds, load tests 15. A test that takes longer, such as one with an endless loop, fails on its own and the others still get their results. After six of them the rest is skipped.
+
 ### Tests
 
 `npm test` runs every reference solution, every visible test as copied to *Custom Input*, and the examples in the level descriptions, in Python and TypeScript. For other languages, name them in `TEST_LANGUAGES` (such as `kotlin,go`, or `all`). Pull requests run all of them on Linux and Windows.
