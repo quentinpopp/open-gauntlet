@@ -256,7 +256,7 @@ function literal(value: unknown, type: string): string {
 }
 
 /** The code without comments and with empty strings, so that brackets and names in them don't count. */
-function codeOnly(source: string): string {
+export function codeOnly(source: string): string {
   return source.replace(
     /\/\/[^\n]*|\/\*[\s\S]*?\*\/|r(#*)"[\s\S]*?"\1|"(?:[^"\\]|\\[\s\S])*"|'(?:[^'\\\n]|\\.)'/g,
     (match) => (match.startsWith('/') ? ' ' : '""')
@@ -264,7 +264,7 @@ function codeOnly(source: string): string {
 }
 
 /** The index after the bracket that closes the one before `start`. */
-function blockEnd(code: string, start: number, open: string, close: string): number {
+export function blockEnd(code: string, start: number, open: string, close: string): number {
   let depth = 1;
   let end = start;
   for (; end < code.length && depth > 0; end++) {
@@ -275,7 +275,7 @@ function blockEnd(code: string, start: number, open: string, close: string): num
 }
 
 /** The bodies of all `impl` blocks of this type, inherent ones first. Other types may use the same method names. */
-function implBlocks(code: string, typeName: string): string[] {
+export function implBlocks(code: string, typeName: string): string[] {
   const header = new RegExp(`\\bimpl(?:\\s*<[^{;]*?>)?\\s+([\\w:]+(?:\\s*<[^{;]*?>)?\\s+for\\s+)?${typeName}\\b[^{;]*\\{`, 'g');
   return Array.from(code.matchAll(header))
     .sort((a, b) => Number(!!a[1]) - Number(!!b[1]))

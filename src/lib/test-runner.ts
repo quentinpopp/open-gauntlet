@@ -29,6 +29,8 @@ const START_LIMIT_S = 30;
 const MAX_TIMEOUTS = 6;
 /** An endless loop can print a lot. */
 const MAX_OUTPUT = 100_000;
+/** For the line with a test's result, which includes what the test printed. */
+const MAX_RESULT = 10_000_000;
 
 export interface TestRun {
   /** null if no test could be started; stderr says why */
@@ -119,7 +121,8 @@ function attempt(program: Program, cwd: string, tests: TestCase[], first: number
 
     let rest = '';
     child.stdout.setEncoding('utf8').on('data', (chunk: string) => {
-      const lines = (rest + chunk).split('\n');
+      const lines = chunk.split('\n');
+      lines[0] = rest.length < MAX_RESULT ? rest + lines[0] : rest;
       rest = lines.pop()!;
       lines.forEach(readLine);
       // A marker always starts its own line, so a very long one can be let go of in parts
@@ -157,8 +160,10 @@ function notFinished(test: TestCase, index: number, expected: string, actual: st
 function readResult(language: string, json: string, test: TestCase, index: number): HarnessResult {
   try {
     const raw = JSON.parse(json);
+    if (raw.stdout?.length > MAX_OUTPUT) raw.stdout = raw.stdout.slice(0, MAX_OUTPUT) + '\n[output cut off]';
     return language === 'python' ? raw : evaluateResult(raw, test, index, language === 'go');
   } catch {
+    if (json.length > MAX_RESULT - 100) return notFinished(test, index, 'a result', 'The test printed too much.');
     // A thread that still prints can end up in the middle of the line
     return notFinished(test, index, 'a result', 'The result was mixed up with other output. Does a thread keep printing?');
   }

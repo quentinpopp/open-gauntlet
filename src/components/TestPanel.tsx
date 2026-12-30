@@ -54,8 +54,8 @@ export default function TestPanel({
   const [activeTab, setActiveTab] = useState<'tests' | 'custom'>('tests');
   const customTemplate = customTemplateFor(problem.className, language);
   const [customCode, setCustomCode] = useState(customTemplate);
-  // What a copied test replaced, if the user had written something
-  const [replacedCode, setReplacedCode] = useState<string | null>(null);
+  // What copied tests replaced, if the user had written something; the latest last
+  const [replacedCode, setReplacedCode] = useState<string[]>([]);
   const [copiedCode, setCopiedCode] = useState<string | null>(null);
   const [customOutput, setCustomOutput] = useState<{ stdout: string; stderr: string } | null>(null);
   const [isRunningCustom, setIsRunningCustom] = useState(false);
@@ -65,9 +65,16 @@ export default function TestPanel({
   const visibleTests = currentLevelData?.testCases.visible ?? [];
   const hiddenCount = currentLevelData?.testCases.hiddenCount ?? 0;
 
+  const ownCustomCode = customCode.trim() && customCode !== customTemplate && customCode !== copiedCode ? [customCode] : [];
+
+  const restoreCustom = () => {
+    setCustomCode(replacedCode[replacedCode.length - 1]);
+    // What is there now goes to the back of the queue, so nothing is ever lost
+    setReplacedCode([...ownCustomCode, ...replacedCode.slice(0, -1)]);
+  };
+
   const copyToCustom = (test: TestCase) => {
-    const own = customCode.trim() && customCode !== customTemplate && customCode !== copiedCode;
-    if (own) setReplacedCode(customCode);
+    setReplacedCode([...replacedCode, ...ownCustomCode]);
     const copied = customTestFor(test, problem.className, language, code);
     setCopiedCode(copied);
     setCustomCode(copied);
@@ -153,12 +160,9 @@ export default function TestPanel({
           </button>
         ) : (
           <div className="flex items-center">
-            {replacedCode !== null && (
+            {replacedCode.length > 0 && (
               <button
-                onClick={() => {
-                  setCustomCode(replacedCode);
-                  setReplacedCode(null);
-                }}
+                onClick={restoreCustom}
                 title="Bring back the code that the copied test replaced"
                 className="px-3 py-1 text-xs text-tone-aaa hover:text-foreground transition-colors"
               >

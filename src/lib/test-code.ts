@@ -1,6 +1,6 @@
 import type { TestCase } from '@/types';
 import { methodName } from './languages';
-import { parameterTypes, rustArguments } from './harnesses/rust';
+import { blockEnd, codeOnly, implBlocks, parameterTypes, rustArguments } from './harnesses/rust';
 
 /** Tests written out as source code: for the test list and for the custom tab. */
 
@@ -109,17 +109,39 @@ export function formatTest(test: TestCase, className: string, language: string, 
   return test.code?.[language] ?? reconstructOperations(test.operations, className, language, solution);
 }
 
+/** The code directly inside the class, without the bodies of its methods and nested classes. */
+function classMembers(code: string, className: string, language: string): string {
+  const header = new RegExp(`\\bclass\\s+${className}\\b[^{]*\\{`).exec(code);
+  const bodies = language === 'rust' ? implBlocks(code, className)
+    : header ? [code.slice(header.index + header[0].length, blockEnd(code, header.index + header[0].length, '{', '}') - 1)]
+    : [];
+  let depth = 0;
+  return Array.from(bodies.join('\n'), (char) => {
+    if (char === '}') depth--;
+    const kept = depth === 0 ? char : '';
+    if (char === '{') depth++;
+    return kept;
+  }).join('');
+}
+
 /** Whether the solution declares this method without a result, so that the call can't be printed. */
-function returnsNothing(method: string, language: string, solution: string): boolean {
+function returnsNothing(method: string, className: string, language: string, solution: string): boolean {
+  if (language === 'python') return false;
   const name = methodName(method, language);
+  let code = codeOnly(solution);
+  if (language !== 'go') {
+    // Other classes can have a method of the same name. An inherited one is not in the class itself
+    const members = classMembers(code, className, language);
+    if (new RegExp(`\\b${name}\\s*\\(`).test(members)) code = members;
+  }
   const declaration = {
     kotlin: `\\bfun\\s+${name}\\s*\\([^)]*\\)\\s*\\{`,
     java: `\\bvoid\\s+${name}\\s*\\(`,
     typescript: `\\b${name}\\s*\\([^)]*\\)\\s*:\\s*void\\b`,
-    go: `\\)\\s*${name}\\s*\\([^)]*\\)\\s*\\{`,
+    go: `\\(\\s*(?:\\w+\\s+)?\\*?\\s*${className}\\s*\\)\\s*${name}\\s*\\([^)]*\\)\\s*\\{`,
     rust: `\\bfn\\s+${name}\\s*\\([^)]*\\)\\s*\\{`,
   }[language];
-  return declaration !== undefined && new RegExp(declaration).test(solution);
+  return declaration !== undefined && new RegExp(declaration).test(code);
 }
 
 const PRINT: Record<string, (call: string) => string> = {
@@ -140,7 +162,7 @@ function printedOperations(test: TestCase, className: string, language: string, 
     .map((op, i) => {
       const call = formatOperation(op, className, language, solution);
       if (op[0] === 'init') return declare(variableName(className, language), call, language, true);
-      if (returnsNothing(op[0] as string, language, solution)) return call + end;
+      if (returnsNothing(op[0] as string, className, language, solution)) return call + end;
       return `${PRINT[language](call)} ${comment} expected: ${JSON.stringify(test.expected[i] ?? null)}`;
     })
     .join('\n');
@@ -155,8 +177,17 @@ const HELPERS: Record<string, Record<string, string>> = {
     assertEquals: `private fun assertEquals(expected: Any?, actual: Any?) =
     check(expected == actual) { "expected $expected, got $actual" }`,
     assertNull: `private fun assertNull(actual: Any?) = check(actual == null) { "expected null, got $actual" }`,
-    assertRaises: `private fun assertRaises(block: () -> Any?) =
-    check(runCatching(block).exceptionOrNull() is RuntimeException) { "expected a RuntimeException" }`,
+    assertRaises: `private fun assertRaises(block: () -> Any?) {
+    try {
+        block()
+    } catch (e: RuntimeException) {
+        // Crashes such as a NullPointerException don't count
+        if (e is IllegalStateException || e is IllegalArgumentException ||
+            e.javaClass == RuntimeException::class.java || e.javaClass.classLoader != null) return
+        throw e
+    }
+    error("expected a RuntimeException")
+}`,
     assertFasterThan: `private fun assertFasterThan(start: Long, limit: Double) {
     val seconds = (System.nanoTime() - start) / 1e9
     check(seconds < limit) { "took $seconds s, limit is $limit s" }
@@ -174,8 +205,11 @@ const HELPERS: Record<string, Record<string, string>> = {
     assertRaises: `    static void assertRaises(Runnable block) {
         try {
             block.run();
-        } catch (RuntimeException thrown) {
-            return;
+        } catch (RuntimeException e) {
+            // Crashes such as a NullPointerException don't count
+            if (e instanceof IllegalStateException || e instanceof IllegalArgumentException
+                || e.getClass() == RuntimeException.class || e.getClass().getClassLoader() != null) return;
+            throw e;
         }
         throw new AssertionError("expected a RuntimeException");
     }`,
@@ -186,7 +220,15 @@ const HELPERS: Record<string, Record<string, string>> = {
   },
   typescript: {
     assertEquals: `function assertEquals(expected: unknown, actual: unknown) {
-  const [e, a] = [JSON.stringify(expected), JSON.stringify(actual)];
+  // The order of keys doesn't matter; maps and sets count as objects and lists
+  const text = (value: unknown) => JSON.stringify(value, (_, v) => {
+    if (v === undefined) return null;
+    if (v instanceof Set) return Array.from(v);
+    if (v instanceof Map) v = Object.fromEntries(v);
+    if (v === null || typeof v !== 'object' || Array.isArray(v)) return v;
+    return Object.fromEntries(Object.keys(v).sort().map((key) => [key, v[key]]));
+  });
+  const [e, a] = [text(expected), text(actual)];
   if (e !== a) throw new Error(\`expected \${e}, got \${a}\`);
 }`,
     assertNull: `function assertNull(actual: unknown) {
@@ -195,7 +237,9 @@ const HELPERS: Record<string, Record<string, string>> = {
     assertRaises: `function assertRaises(block: () => unknown) {
   try {
     block();
-  } catch {
+  } catch (e) {
+    // Crashes don't count
+    if (e instanceof TypeError || e instanceof ReferenceError || e instanceof RangeError) throw e;
     return;
   }
   throw new Error('expected an Error');
@@ -225,8 +269,13 @@ const HELPERS: Record<string, Record<string, string>> = {
 }`,
     assertRaises: `func assertRaises(block func()) {
 	defer func() {
-		if recover() == nil {
+		value := recover()
+		if value == nil {
 			panic("expected a panic")
+		}
+		// Crashes such as a nil pointer don't count
+		if _, crash := value.(runtime.Error); crash || value == "not implemented" {
+			panic(value)
 		}
 	}()
 	block()
@@ -242,6 +291,7 @@ const HELPERS: Record<string, Record<string, string>> = {
 const GO_IMPORTS: Record<string, string> = {
   json: 'encoding/json',
   fmt: 'fmt',
+  runtime: 'runtime',
   sync: 'sync',
   atomic: 'sync/atomic',
   time: 'time',
@@ -254,13 +304,20 @@ export function customTestFor(test: TestCase, className: string, language: strin
   const title = `${language === 'python' ? '#' : '//'} ${test.name}\n`;
   const code = test.code?.[language];
   const passed = PRINT[language]('"passed"').replace(/^show/, 'fmt.Println').replace('{:?}', '{}');
-  const body = code !== undefined
+  let body = code !== undefined
     ? `${code}\n${passed}`
     : printedOperations(test, className, language, solution);
-  const helpers = Object.entries(HELPERS[language] ?? {})
+  const helpers: string[] = [];
+  for (const [name, source] of Object.entries(HELPERS[language] ?? {})) {
     // assertRaises { .. } in Kotlin has no parenthesis
-    .filter(([name]) => new RegExp(`\\b${name}\\s*[({]`).test(body))
-    .map(([, source]) => source);
+    const call = new RegExp(`(?<!\\.)\\b${name}(?=\\s*[({])`, 'g');
+    if (!call.test(body)) continue;
+    // The solution can have a function of this name, in Go in the same package
+    let free = name;
+    while (new RegExp(`\\b${free}\\b`).test(solution)) free += '_';
+    body = body.replace(call, free);
+    helpers.push(source.replace(call, free));
+  }
   const after = helpers.map((helper) => `\n${helper}\n`).join('');
 
   switch (language) {

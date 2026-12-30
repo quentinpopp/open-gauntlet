@@ -45,10 +45,52 @@ describe.each(languages)('%s', (language) => {
     expect(result.stderr).toContain('other');
   });
 
+  test('a copied test for an error fails for code that is not implemented', async () => {
+    const { problem, testCase } = visibleTests.find((t) => /assert_?raises/i.test(t.testCase.code?.[language] ?? ''))!;
+    // Only the call that must raise, or something else could fail first
+    const [create] = testCase.code![language].split('\n');
+    const raises = testCase.code![language].split('\n').filter((line, i, all) => /assert_?raises/i.test(line) || /assertRaises\(RuntimeError\)/.test(all[i - 1] ?? ''));
+    const only = { ...testCase, code: { [language]: [create, ...raises].join('\n') } };
+    const crash = { python: 'raise TypeError()', typescript: 'throw new TypeError()' }[language];
+    const starter = problem.starterCode[language];
+    const solution = crash ? starter.replace(/raise NotImplementedError.*|\bpass\b|throw new Error\(.*\);/g, crash) : starter;
+    const result = await runCustom(language, solution, customTestFor(only, problem.className, language, solution));
+    expect(result.stdout).not.toContain('passed');
+    expect(result.exitCode).not.toBe(0);
+  });
+
   test.concurrent.each(problems)('template runs: $id', async (problem) => {
     const template = customTemplateFor(problem.className, language);
     const result = await runCustom(language, solutionOf(problem, problem.levels[0], language), template);
     expect(result.exitCode, result.stderr).toBe(0);
+  });
+});
+
+describe('copied tests and the rest of the solution', () => {
+  const { problem, level, testCase } = visibleTests.find((t) => t.problem.id === 'transaction-processor')!;
+  const others: Record<string, string> = {
+    kotlin: 'class Account { fun getBalance(x: Int) {} }',
+    java: 'class Account { void getBalance(int x) {} }',
+    typescript: 'class Account { getBalance(x: number): void {} }',
+    go: 'type Account struct{}\nfunc (a *Account) GetBalance(x int) {}\nfunc show(x int) {}',
+    rust: 'struct Other;\nimpl Other { fn get_balance(&self, x: i64) { } }',
+  };
+
+  test.each(languages.filter((l) => others[l]))('a helper with the same method name changes nothing: %s', async (language) => {
+    const plain = solutionOf(problem, level, language);
+    const solution = plain + '\n' + others[language].replace(/\bAccount\b/g, 'Other');
+    const source = customTestFor(testCase, problem.className, language, solution);
+    expect(source.match(/expected: /g)).toEqual(customTestFor(testCase, problem.className, language, plain).match(/expected: /g));
+    const result = await runCustom(language, solution, source);
+    expect(result.exitCode, `${source}\n${result.stderr}`).toBe(0);
+  });
+
+  test('the order of keys does not matter in TypeScript', async () => {
+    const compare = { ...testCase, code: { typescript: 'assertEquals({ a: 1, b: [{ c: 1, d: 2 }] }, new Map<string, unknown>([["b", [{ d: 2, c: 1 }]], ["a", 1]]));' } };
+    const solution = solutionOf(problem, level, 'typescript');
+    const result = await runCustom('typescript', solution, customTestFor(compare, problem.className, 'typescript', solution));
+    expect(result.stderr).toBe('');
+    expect(result.stdout.trim()).toBe('passed');
   });
 });
 

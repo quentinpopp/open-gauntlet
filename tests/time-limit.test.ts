@@ -62,6 +62,15 @@ test('an endless loop that prints is stopped too, and its output kept short', as
   expect(results![0].stdout!.length).toBeLessThanOrEqual(100_000);
 });
 
+test.each([[1, true], [20, false]])('a test that prints %i MB has its output cut', async (megabytes, passes) => {
+  const printing = `for (let i = 0; i < ${megabytes * 1000}; i++) console.log('x'.repeat(1000));`;
+  const { results } = await runLevel('typescript', problem.className, sabotaged('typescript', 'hang').replace('while (true);', printing),
+    [uses('transfer')[0], others[0]]);
+  expect(results!.map((r) => r.passed)).toEqual([passes, true]);
+  expect(results![0].stdout!.length).toBeLessThan(101_000);
+  if (!passes) expect(results![0].actual).toContain('printed too much');
+});
+
 test('load tests get more time than the limits they check themselves', () => {
   for (const { level: { testCases } } of levels) {
     for (const tc of [...testCases.visible, ...testCases.hidden]) {
