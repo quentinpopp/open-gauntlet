@@ -99,6 +99,8 @@ async function start(java: string, compilerJar: string): Promise<Daemon | null> 
     child.kill();
     return null;
   }
+  // If it ends while idle, the next warm-up or run has to start a new one
+  child.once('exit', () => stop(daemon));
   return daemon;
 }
 
