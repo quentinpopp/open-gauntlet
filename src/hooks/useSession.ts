@@ -65,7 +65,7 @@ type Action =
   | { type: 'SUBMIT_RESULT'; result: ValidateResponse; level: number }
   | { type: 'TIMER_EXPIRE' }
   | { type: 'PAUSE' }
-  | { type: 'RESUME' }
+  | { type: 'RESUME'; startedAt: number }
   | { type: 'UPDATE_SETTINGS'; settings: Partial<SessionSettings> }
   | { type: 'VIEW_LEVEL'; level: number }
   | { type: 'CLEAR_LEVEL_COMPLETE' }
@@ -76,7 +76,7 @@ type Action =
   | { type: 'HYDRATE'; session: Session; problem: Problem; runId: string }
   | { type: 'ENTER_REVIEW' };
 
-function reducer(state: SessionState, action: Action): SessionState {
+export function reducer(state: SessionState, action: Action): SessionState {
   switch (action.type) {
     case 'INIT': {
       const settings = state.settings;
@@ -210,7 +210,8 @@ function reducer(state: SessionState, action: Action): SessionState {
 
     case 'RESUME': {
       if (!state.session) return state;
-      return { ...state, paused: false };
+      // The timer goes on where it was paused
+      return { ...state, paused: false, session: { ...state.session, startedAt: action.startedAt } };
     }
 
     case 'UPDATE_SETTINGS': {

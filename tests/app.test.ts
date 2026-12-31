@@ -2,6 +2,7 @@ import { describe, expect, test } from 'vitest';
 import { NextRequest } from 'next/server';
 import { extensionOf, LANGUAGES } from '@/lib/languages';
 import { localizeProblem, stripHiddenTests } from '@/lib/problems';
+import { reducer } from '@/hooks/useSession';
 import { proxy } from '@/proxy';
 import { problems } from './helpers';
 
@@ -59,4 +60,13 @@ describe('API access', () => {
     expect(status('example.com')).toBe(403);
     expect(status('localhost:3000', 'null')).toBe(403);
   });
+});
+
+test('test results survive a pause', () => {
+  const running = {
+    session: { startedAt: 1000 }, paused: false, leftTab: 'settings',
+    testResults: [{ name: 'a test', passed: true }], testResultsPassed: true, runOutput: { stdout: 'printed', stderr: '' },
+  } as unknown as Parameters<typeof reducer>[0];
+  const paused = reducer(running, { type: 'PAUSE' });
+  expect(reducer(paused, { type: 'RESUME', startedAt: 5000 })).toEqual({ ...running, session: { startedAt: 5000 } });
 });
