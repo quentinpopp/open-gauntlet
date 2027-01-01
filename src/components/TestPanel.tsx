@@ -15,6 +15,7 @@ interface TestPanelProps {
   onRun: () => void;
   isRunning: boolean;
   locked: boolean;
+  paused: boolean;
   executionTime: number | null;
   runId: string | null;
   code: string;
@@ -44,6 +45,7 @@ export default function TestPanel({
   onRun,
   isRunning,
   locked,
+  paused,
   executionTime,
   runId,
   code,
@@ -99,7 +101,7 @@ export default function TestPanel({
   const hasStderr = runOutput?.stderr && runOutput.stderr.trim().length > 0;
 
   const runCustom = useCallback(async () => {
-    if (!runId || !code || isRunningCustom) return;
+    if (!runId || !code || isRunningCustom || paused) return;
     setIsRunningCustom(true);
     setCustomOutput(null);
     try {
@@ -115,7 +117,7 @@ export default function TestPanel({
     } finally {
       setIsRunningCustom(false);
     }
-  }, [runId, code, customCode, isRunningCustom]);
+  }, [runId, code, customCode, isRunningCustom, paused]);
 
   return (
     <div className="h-full flex flex-col bg-surface-0">

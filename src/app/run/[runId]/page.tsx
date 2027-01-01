@@ -241,19 +241,13 @@ export default function RunPage({
     const run = await res.json();
     if (run.elapsedAtPause == null) return;
     const adjustedStartedAt = Date.now() - (run.elapsedAtPause * 1000);
-    dispatch({ type: 'RESUME' });
-    dispatch({
-      type: 'HYDRATE',
-      problem: state.problem!,
-      runId: state.runId,
-      session: { ...state.session, startedAt: adjustedStartedAt },
-    });
+    dispatch({ type: 'RESUME', startedAt: adjustedStartedAt });
     await fetch(`/api/runs/${state.runId}`, {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ status: 'active', startedAt: adjustedStartedAt, elapsedAtPause: null }),
     });
-  }, [state.session, state.runId, state.paused, state.problem, dispatch]);
+  }, [state.session, state.runId, state.paused, dispatch]);
 
   const loadSolution = useCallback(async () => {
     if (!state.problem || !state.session) return;
@@ -413,7 +407,8 @@ export default function RunPage({
                     solution.{extensionOf(session.language)}
                   </span>
                 </div>
-                <div className="flex-1">
+                {/* min-h-0 lets the editor shrink with its panel instead of being cut off */}
+                <div className="flex-1 min-h-0">
                   <Editor
                     code={session.code}
                     language={session.language}
@@ -438,6 +433,7 @@ export default function RunPage({
                 onRun={runCode}
                 isRunning={isRunning}
                 locked={locked}
+                paused={paused}
                 executionTime={lastExecutionTime}
                 runId={state.runId}
                 code={session.code}
