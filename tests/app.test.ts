@@ -1,7 +1,10 @@
+import { createElement } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, test } from 'vitest';
 import { NextRequest } from 'next/server';
 import { extensionOf, LANGUAGES } from '@/lib/languages';
 import { localizeProblem, stripHiddenTests } from '@/lib/problems';
+import Description from '@/components/Description';
 import { reducer } from '@/hooks/useSession';
 import { proxy } from '@/proxy';
 import { problems } from './helpers';
@@ -34,6 +37,20 @@ describe.each(problems)('$id', (problem) => {
         expect(summary).toBeTruthy();
         expect(summary).not.toMatch(/\*\*|`/);
       }
+    }
+  });
+
+  test.each(problem.languages)('the %s descriptions show every heading and code block', (language) => {
+    for (const level of localizeProblem(problem).levels) {
+      const markdown = level.localized![language]?.description ?? level.description;
+      const html = renderToStaticMarkup(createElement(Description, { title: level.title, markdown, language }));
+      const prose = level.description.replace(/^```[\s\S]*?^```/gm, '');
+      // The title replaces the first heading
+      expect(html.match(/<h\d/g), `level ${level.level}`).toHaveLength(prose.match(/^#+ /gm)!.length);
+      const blocks = level.description.match(/^```/gm)?.length ?? 0;
+      expect(html.match(/<pre>/g) ?? []).toHaveLength(blocks / 2);
+      expect(html.match(new RegExp(`language-${language}\\b`, 'g')) ?? []).toHaveLength(blocks / 2);
+      expect(html).not.toContain('```');
     }
   });
 
