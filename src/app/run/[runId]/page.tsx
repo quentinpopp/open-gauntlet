@@ -433,6 +433,7 @@ export default function RunPage({
                 onRun={runCode}
                 isRunning={isRunning}
                 locked={locked}
+                paused={paused}
                 executionTime={lastExecutionTime}
                 runId={state.runId}
                 code={session.code}

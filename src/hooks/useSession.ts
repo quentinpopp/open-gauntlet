@@ -362,8 +362,11 @@ export function useSession() {
     };
   }, [state.session?.code, state.runId, state.started, state.session]);
 
+  // The buttons are disabled then, but the keyboard shortcut is not
+  const locked = state.expired || state.finished || state.paused || state.reviewMode;
+
   const runCode = useCallback(async () => {
-    if (!state.session || !state.runId || state.expired || state.finished) return;
+    if (!state.session || !state.runId || locked) return;
     if (state.isRunning || state.isSubmitting) return;
     dispatch({ type: 'RUN_START' });
     try {
@@ -377,10 +380,10 @@ export function useSession() {
     } catch (err) {
       dispatch({ type: 'RUN_RESULT', result: { stdout: '', stderr: String(err), exitCode: 1, executionTime: 0 } });
     }
-  }, [state.session, state.runId, state.expired, state.finished, state.isRunning, state.isSubmitting]);
+  }, [state.session, state.runId, locked, state.isRunning, state.isSubmitting]);
 
   const submitLevel = useCallback(async () => {
-    if (!state.session || !state.runId || !state.problem || state.expired || state.finished) return;
+    if (!state.session || !state.runId || !state.problem || locked) return;
     if (state.isRunning || state.isSubmitting) return;
     dispatch({ type: 'SUBMIT_START' });
     try {
@@ -402,7 +405,7 @@ export function useSession() {
         level: state.session.currentLevel,
       });
     }
-  }, [state.session, state.runId, state.problem, state.expired, state.finished, state.isRunning, state.isSubmitting]);
+  }, [state.session, state.runId, state.problem, locked, state.isRunning, state.isSubmitting]);
 
   return { state, dispatch, runCode, submitLevel };
 }
